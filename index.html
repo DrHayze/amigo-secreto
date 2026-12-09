@@ -721,6 +721,28 @@ $("toBets").addEventListener("click", () => {
 });
 
 /* --- etapa 2 --- */
+const inviteObj = n => ({op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: isSimple(n) ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp), tk: person(n).tk, kk: person(n).kk});
+const shortLink = n => BASE + "?c=" + person(n).tk + person(n).kk;
+const invLink = n => fbOn() ? shortLink(n) : linkFor(inviteFor(n));
+const INV_OK = {}; let invBusy = false, invAgain = false, invErr = 0;
+async function uploadInvites() {
+  if (!fbOn() || !ST.betsOpen) return;
+  if (invBusy) { invAgain = true; return; }
+  invBusy = true; ST.invSig = ST.invSig || {}; let changed = false; invErr = 0;
+  for (const p of ST.op.people) {
+    const sig = JSON.stringify(inviteObj(p.n));
+    if (ST.invSig[p.n] === sig) { if (!INV_OK[p.n]) { INV_OK[p.n] = true; changed = true; } continue; }
+    if (INV_OK[p.n]) { INV_OK[p.n] = false; changed = true; }
+    try { await fbPut("i" + p.tk, await encJ(p.kk, inviteObj(p.n))); ST.invSig[p.n] = sig; INV_OK[p.n] = true; changed = true; save(); }
+    catch (e) { invErr++; }
+  }
+  invBusy = false;
+  if (changed || invErr) renderBets();
+  if (invErr) setTimeout(uploadInvites, 5000);
+  if (invAgain) { invAgain = false; uploadInvites(); }
+}
+let invTimer = null;
+const scheduleInvites = () => { clearTimeout(invTimer); invTimer = setTimeout(uploadInvites, 700); };
 const inviteFor = n => encode("aposta", {op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: isSimple(n) ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp), ...(fbOn() ? {tk: person(n).tk, kk: person(n).kk} : {})});
 function betProblems() {
   const s = sop(); const out = [];
@@ -757,20 +779,23 @@ function renderBets() {
   $("betList").innerHTML = ST.op.people.map((p, i) => {
     const b = BETS[p.n]; const prob = b ? validateBet(s, b) : ""; const late = b && dl && b.t > dl;
     const st = !b ? `<span class="st">Aguardando</span>` : prob ? `<span class="st" style="background:var(--red);color:#fff">Refazer: ${esc(prob)}</span>` : `<span class="st ok">Apostou ${b.t ? "às " + esc(fmtDate(b.t)) : ""}</span>${late ? ` <span class="st">Fora do prazo</span>` : ""}`;
-    const msg = isSimple(p.n) ? `Oi, ${p.n}! Chegou a hora do amigo secreto${ST.op.g ? " (" + ST.op.g + ")" : ""}. Toque no link abaixo, escolha quem você quer tirar e no final toque no botão verde. ${linkFor(inviteFor(p.n))}`
+    const msg = fbOn() ? `Oi, ${p.n}! Chegou a hora do amigo secreto${ST.op.g ? " (" + ST.op.g + ")" : ""}. Toque no link abaixo, escolha quem você quer tirar e toque em Pronto.\n\n${shortLink(p.n)}`
+      : isSimple(p.n) ? `Oi, ${p.n}! Chegou a hora do amigo secreto${ST.op.g ? " (" + ST.op.g + ")" : ""}. Toque no link abaixo, escolha quem você quer tirar e no final toque no botão verde. ${linkFor(inviteFor(p.n))}`
       : `Agente ${p.n}, a ${ST.op.g || "operação amigo secreto"} começou. Aposte suas fichas em quem você quer tirar e me devolva o código: ${linkFor(inviteFor(p.n))}`;
+    const ready = !fbOn() || INV_OK[p.n];
     return `<li><div><div class="who">${esc(p.n)}</div>${st}</div>
-     <div class="b">${locked() ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
-     <button type="button" data-copy="${i}">Copiar convite</button>
+     <div class="b">${locked() ? "" : `${ready ? `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>` : `<button type="button" disabled>${invErr ? "Sem internet, tentando..." : "Preparando convite..."}</button>`}
+     <button type="button" data-copy="${i}" ${ready ? "" : "disabled"}>Copiar convite</button>
      <button type="button" data-bet="${i}">${b ? "Refazer aqui" : "Apostar aqui"}</button>
      ${b ? `<button type="button" data-rm="${i}">Anular aposta</button>` : ""}`}</div></li>`;
   }).join("");
   ["regCodes", "draw", "resetBets", "codes"].forEach(id => $(id).disabled = locked());
   save(); renderPhase();
+  if (fbOn() && ST.betsOpen && !locked() && ST.op.people.some(p => ST.invSig?.[p.n] !== JSON.stringify(inviteObj(p.n)) || !INV_OK[p.n])) scheduleInvites();
 }
 $("betList").addEventListener("click", async e => {
   const t = e.target, P = ST.op.people;
-  if (t.dataset.copy != null) { const n = P[+t.dataset.copy].n; copyText(t, linkFor(inviteFor(n)), "Copiar convite"); }
+  if (t.dataset.copy != null) { const n = P[+t.dataset.copy].n; copyText(t, invLink(n), "Copiar convite"); }
   if (t.dataset.rm != null) { const n = P[+t.dataset.rm].n; if (await ask(`<h2>Anular a aposta de ${esc(n)}?</h2><p>${esc(n)} vai precisar apostar de novo, ou entra com chance igual para todos.</p>`, "Anular")) { delete BETS[n]; renderBets(); } }
   if (t.dataset.bet != null) {
     const n = P[+t.dataset.bet].n; const inv = decode("aposta", inviteFor(n));
@@ -958,8 +983,8 @@ function renderDraw() {
     ${okAll ? "" : `<p class="warn">Algo não bateu. Refaça o sorteio antes de mandar os links.</p>`}
     <ul class="audit">${pre.map(c => `<li><span class="${c.pass ? "pass" : "fail"}">${c.pass ? "Confere" : "Falhou"}</span><span>${esc(c.t)}</span></li>`).join("")}</ul>` : "";
   $("resList").innerHTML = D.links.map((x, i) => {
-    const link = fbOn() ? linkFor(inviteFor(x.n)) : linkFor(FULL ? FULL[i] : x.code);
-    const msg = fbOn() ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Abra o mesmo link de antes para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : isSimple(x.n) ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
+    const link = fbOn() ? shortLink(x.n) : linkFor(FULL ? FULL[i] : x.code);
+    const msg = fbOn() ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no mesmo link de antes para descobrir quem você tirou (não mostre pra ninguém!)\n\n${link}` : isSimple(x.n) ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
     return `<li class="${x.opened ? "done" : ""}"><div><div class="who">${esc(x.n)}</div><div class="cn">${x.opened ? "Dossiê aberto neste celular" : "Dossiê lacrado"}</div></div>
      <div class="b">${x.opened ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
      <button type="button" data-copy="${i}">Copiar link</button><button type="button" data-open="${i}">Passar o celular</button>`}</div></li>`;
@@ -1182,8 +1207,9 @@ function cloudBet(inv) {
     sCoin();
     cloudScreen(`<h1 style="color:var(--ink)">Pronto, ${esc(inv.n)}! Sua aposta chegou.</h1>
       <p>Não precisa mandar nada. Quando ${esc(inv.mod || "quem organizou")} fizer o sorteio, <b>abra este mesmo link</b> para descobrir quem você tirou.</p>
-      <button type="button" id="again" style="width:100%">Quero mudar minha aposta</button>`);
+      <button type="button" id="again" style="width:100%">Quero mudar minha aposta</button>${here ? `<button class="go" type="button" id="toPanel2" style="width:100%;margin-top:10px">Voltar ao painel</button>` : ""}`);
     $("again").onclick = () => cloudBet(inv);
+    if (here) $("toPanel2").onclick = () => { try { history.replaceState(null, "", location.pathname); } catch (e) {} route(""); renderAll(); $("betting").scrollIntoView(); };
   });
 }
 function remoteBet(inv) {
@@ -1196,7 +1222,7 @@ function remoteBet(inv) {
       $("soloBox").innerHTML = `<article class="folder"><span class="tab">${esc(inv.g || "Cassino do Amigo Secreto")}</span>
         <div class="top"><div><h2>Aposta lacrada, agente ${esc(inv.n)}</h2><p>Este é o aparelho do moderador, então a aposta já entrou direto no painel. Não precisa fazer mais nada.</p></div><span class="stamp">Registrada</span></div>
         <div class="actions"><button class="go" type="button" id="toPanel">Voltar ao painel</button><button type="button" id="again">Refazer aposta</button></div></article>`;
-      $("toPanel").onclick = () => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; } route(""); renderAll(); $("betting").scrollIntoView(); };
+      $("toPanel").onclick = () => { try { history.replaceState(null, "", location.pathname); } catch (e) { location.hash = ""; } route(""); renderAll(); $("betting").scrollIntoView(); };
       $("again").onclick = () => remoteBet(inv);
       return;
     }
@@ -1219,7 +1245,16 @@ function remoteBet(inv) {
 
 /* rotas */
 $("openF").addEventListener("submit", e => { e.preventDefault(); const m = $("openCode").value.match(/(missao|aposta)-[0-9A-Za-z]+/); $("openCode").value = ""; if (m) route(m[0]); });
+async function openShort(c) {
+  $("org").classList.add("hide"); $("solo").classList.remove("hide"); document.title = "Amigo secreto";
+  $("soloBox").innerHTML = `<article class="folder simple"><h1 style="color:var(--ink)">Abrindo seu convite...</h1></article>`;
+  const tk = c.slice(0, 26), kk = c.slice(26);
+  try { const d = await fbGet("i" + tk); if (!d) throw new Error("sem convite"); const inv = await decJ(kk, d.x); await (document.fonts ? document.fonts.ready : 0); cloudInvite(inv); }
+  catch (e) { $("soloBox").innerHTML = `<article class="folder simple"><h1 style="color:var(--ink)">Não consegui abrir</h1><p>Confira se a internet está ligada e tente de novo. Se continuar, peça um convite novo para quem organizou.</p><button class="go sbig" id="retry" type="button">Tentar de novo</button></article>`; $("retry").onclick = () => openShort(c); }
+}
+const shortCode = () => { try { const c = new URLSearchParams(location.search).get("c") || ""; return /^[0-9A-Za-z]{40,60}$/.test(c) ? c : ""; } catch (e) { return ""; } };
 function route(force) {
+  if (force === undefined && shortCode() && fbOn()) { scrollTo(0, 0); openShort(shortCode()); return; }
   const h = typeof force === "string" ? force : location.hash.slice(1);
   if (force === "") { $("soloBox").innerHTML = ""; }
   const solo = /^(missao|aposta)-/.test(h);
