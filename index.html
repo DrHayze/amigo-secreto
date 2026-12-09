@@ -1017,9 +1017,9 @@ function renderDraw() {
 }
 $("resList").addEventListener("click", e => {
   const c = e.target.dataset.copy, o = e.target.dataset.open; const D = ST.draw;
-  if (c != null) copyText(e.target, linkFor(FULL ? FULL[c] : D.links[c].code), "Copiar link");
+  if (c != null) copyText(e.target, fbOn() ? shortLink(D.links[c].n) : linkFor(FULL ? FULL[c] : D.links[c].code), "Copiar link");
   if (o != null) { const i = +o; const x = D.links[i];
-    handoff(x.n, "seu dossiê", () => dossier($("ovBox"), decode("missao", FULL ? FULL[i] : x.code), () => { x.opened = true; x.code = ""; if (FULL) FULL[i] = ""; save(); closeOv(); renderDraw(); })); }
+    handoff(x.n, "seu dossiê", () => dossier($("ovBox"), decode("missao", FULL ? FULL[i] : x.code), () => { x.opened = true; x.code = ""; if (FULL) FULL[i] = ""; save(); closeOv(); renderDraw(); }, fbOn() ? "link" : null)); }
 });
 $("exportClaude").addEventListener("click", async e => {
   const D = ST.draw; if (!D || !D.claude) { $("expMsg").textContent = "Este sorteio foi feito antes desta função existir. Refaça o sorteio para poder exportar."; return; }
@@ -1062,7 +1062,8 @@ function dossier(box, m, onClose, release) {
     ${m.w ? `<p class="tw" style="margin:14px 0 4px">Lista de desejos do alvo</p><div class="clues"><p>${esc(m.w)}</p></div>` : ""}
     ${m.p ? `<p class="tw" style="margin:14px 0 4px">Pistas do moderador</p><div class="clues"><p>${esc(m.p)}</p></div>` : ""}
     <dl class="meta">${m.v ? `<dt>Orçamento</dt><dd>${esc(m.v)}</dd>` : ""}${m.d ? `<dt>Entrega</dt><dd>${esc(m.d)}</dd>` : ""}${m.o ? `<dt>Recado</dt><dd>${esc(m.o)}</dd>` : ""}<dt>Sorteio</dt><dd>nº ${esc(m.no)} · selo <span class="tw">${esc(m.seal)}</span></dd></dl>
-    ${key && release ? `<hr class="sep"><p><b>Só depois da troca de presentes:</b> toque no botão abaixo para liberar sua chave da conferência. Ela vai sozinha para ${esc(m.mod || "quem organizou")}.</p>
+    ${key && release === "link" ? `<hr class="sep"><p><b>Só depois da troca de presentes:</b> abra de novo o seu link do convite, no seu celular, e toque em <b>Já trocamos os presentes: liberar minha chave</b>.</p>` :
+    key && release ? `<hr class="sep"><p><b>Só depois da troca de presentes:</b> toque no botão abaixo para liberar sua chave da conferência. Ela vai sozinha para ${esc(m.mod || "quem organizou")}.</p>
       <button class="go sbig" type="button" id="relKey">Já trocamos os presentes: liberar minha chave</button>` :
     key && m.s ? `<hr class="sep"><p><b>Depois da troca de presentes</b>, toque no botão abaixo para mandar sua chave da conferência para ${esc(m.mod || "quem organizou")}.</p>
       <a class="btn wa sbig" href="${esc(wa("Minha chave do amigo secreto (" + m.n + "): " + key, m.wp))}" target="_blank" rel="noopener">Mandar minha chave (só depois da troca)</a>` :
@@ -1072,7 +1073,7 @@ function dossier(box, m, onClose, release) {
       : `<p class="small">Este link foi reenviado sem a chave da auditoria. Se você tem o link original, use a chave de lá.</p>`}
     ${onClose ? `<div class="actions"><button class="go" id="close" type="button">Fechar e passar adiante</button></div>` : ""}
    </div></article>`;
-  if ($("relKey")) $("relKey").onclick = e => release(e.target);
+  if ($("relKey") && typeof release === "function") $("relKey").onclick = e => release(e.target);
   if (key && $("kCopy")) $("kCopy").onclick = e => copyText(e.target, key, "Copiar chave");
   $("lever").onclick = () => {
     $("lever").disabled = true; $("lever").textContent = "Girando...";
