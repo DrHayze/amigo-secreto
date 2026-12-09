@@ -685,7 +685,7 @@ function renderSetup() {
   $("count").textContent = P.length;
   $("sampleNote").classList.toggle("hide", !ST.sample);
   $("setupFs").disabled = locked(); $("lockMsg").classList.toggle("hide", !locked());
-  $("toBets").classList.toggle("hide", locked()); $("clear").classList.toggle("hide", locked());
+  $("toBets").classList.toggle("hide", locked());
   $("agents").innerHTML = P.map((p, i) => `<li class="agent"><span class="num">${i + 1}</span>
     <div><div class="nm">${esc(p.n)}</div><input data-i="${i}" data-f="p" maxlength="70" value="${esc(p.p)}" placeholder="Pistas ou desejos" aria-label="Pistas sobre ${esc(p.n)}">
     <div class="xr"><label for="ex${i}" style="margin:0;font-weight:400">Fichas extras</label><input class="ex" id="ex${i}" data-i="${i}" data-f="extra" type="number" min="0" max="20" value="${p.extra || 0}">
@@ -727,7 +727,7 @@ $("pAdd").addEventListener("click", () => {
   if (!isBlocked(ST.op, a, b)) ST.op.pairs.push([a, b]); renderAll();
 });
 $("clear").addEventListener("click", async () => {
-  if (!(await ask("<h2>Começar do zero?</h2><p>Apaga o grupo, as apostas e tudo desta operação.</p>", "Apagar tudo"))) return;
+  if (!(await ask("<h2>Começar um grupo novo?</h2><p>Apaga deste celular o grupo, as apostas e o sorteio atuais. Os convites que você já mandou deixam de valer.</p>", "Começar do zero"))) return;
   ST = { v: 2, id: newId(), sample: false, op: {g:"",v:"",d:"",note:"",k:10,dl:"",opts:{gold:true,block:true,mystery:true},pairs:[],people:[]}, bets: "", drawNo: 0, draw: null, keys: {}, audit: null };
   BETS = {}; FULL = null; loadFields(); $("betting").classList.add("hide"); renderAll();
 });
