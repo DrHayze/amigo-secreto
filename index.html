@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cassino do Amigo Secreto</title>
+<meta name="claude:search" content="Sorteador de amigo secreto com apostas de fichas e tema de cassino e agente secreto. Cada participante distribui fichas em quem quer tirar, o moderador ativa o cassino e cada um descobre o seu amigo numa roleta dentro de um dossiê confidencial. Tem painel de moderador, auditoria lacrada que confere as regras depois da troca e placar final com prêmios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: festa de fim de ano, divertida mas com cara de "operação séria"
+   IDEA a pasta de arquivo confidencial de um serviço secreto, com carimbo, clipe e tarja preta
+   PICTURE o dossiê pardo aberto, que é o próprio formulário; no link, a tarja que se raspa
+   COLOUR mesa verde-pinheiro, papel pardo, tinta quase preta, carimbo vermelho, fio dourado
+   TYPE Special Elite (máquina de escrever) + Archivo
+   LAYOUT laptop: ficha da operação à esquerda, agentes à direita dentro da mesma pasta; celular: uma coluna */
+:root{color-scheme:dark;--desk:#0f2a20;--desk2:#143528;--paper:#ecd9a5;--paper2:#e2cc92;--ink:#1d1a14;--muted:#5c5240;--red:#c62a1f;--gold:#d8b25a;--line:#bfa66c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 700px at 70% -10%,#1d4a37,transparent 60%),var(--desk);color:#f3ead2;font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:400 clamp(32px,5vw,50px)/1.05 "Special Elite",monospace;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.lead{margin:0 0 22px;color:#d9ceb0;max-width:62ch}
+.folder{position:relative;background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--ink);border-radius:4px 14px 6px 6px;box-shadow:0 2px 0 #a88d52,0 24px 50px -20px #000a;padding:clamp(18px,3vw,36px)}
+.folder::before{content:"";position:absolute;top:-22px;left:28px;width:190px;height:24px;background:var(--paper);border-radius:10px 10px 0 0}
+.tab{position:absolute;top:-19px;left:44px;font:13px "Special Elite",monospace;color:var(--muted)}
+.stamp{display:inline-block;font:400 clamp(18px,2.6vw,26px)/1 "Special Elite",monospace;color:var(--red);border:3px solid var(--red);padding:6px 12px;transform:rotate(-6deg);border-radius:6px;opacity:.88;mix-blend-mode:multiply}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:start;flex-wrap:wrap;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,3vw,40px)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font:400 22px/1.2 "Special Elite",monospace;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select,textarea{font:16px Archivo,sans-serif;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:#fbf3dc;color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+button,.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:10px 16px;border-radius:6px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{background:#0000000f}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;padding:14px 22px}
+.go:hover{background:#a82117}
+.small{font-size:13px;color:var(--muted)}
+.agents{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.agent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px}
+.num{font:15px "Special Elite",monospace;color:var(--muted);width:2ch;text-align:right}
+.agent input{border:0;background:transparent;padding:4px 2px;min-height:36px}
+.agent .nm{font-weight:600}
+.x{border:0;min-height:40px;padding:4px 10px;color:var(--muted);font-size:20px}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1}
+.pairs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.chip{background:var(--ink);color:var(--paper);border-radius:99px;padding:6px 6px 6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chip button{border:0;color:var(--paper);min-height:28px;padding:0 8px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.err{color:var(--red);font-weight:600;min-height:1.5em;margin:10px 0 0}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.res{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.res li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px}
+.res .who{font-weight:800}
+.res .cn{font:14px "Special Elite",monospace;color:var(--muted)}
+.res .b{display:flex;gap:8px;flex-wrap:wrap}
+.res button,.res .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.wa{background:#1f7a4a;border-color:#1f7a4a;color:#fff}
+.done{opacity:.55}
+.sep{border:0;border-top:1.5px dashed var(--line);margin:22px 0}
+.rule{background:#fbf3dc;border-left:4px solid var(--red);padding:10px 14px;border-radius:4px;font-size:15px}
+/* dossiê */
+.dos{max-width:640px;margin:0 auto}
+.dos .folder{padding:clamp(22px,4vw,40px)}
+.clip{position:absolute;top:-14px;right:40px;width:26px;height:64px;border:4px solid #9aa3a8;border-radius:14px;border-bottom-color:transparent}
+.tw{font-family:"Special Elite",monospace}
+.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:16px;margin:16px 0}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;font-weight:600}
+.target{position:relative;margin:18px 0;height:clamp(110px,22vw,140px);border:2px dashed var(--muted);border-radius:8px;background:#fbf3dc;display:grid;place-items:center;text-align:center;overflow:hidden}
+.target .name{font:400 clamp(30px,7vw,52px)/1.05 "Special Elite",monospace;padding:0 12px;overflow-wrap:anywhere}
+.target canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.bigstamp{position:absolute;right:6%;bottom:8%;font:400 clamp(16px,3.4vw,24px)/1 "Special Elite",monospace;color:var(--red);border:3px solid var(--red);border-radius:6px;padding:6px 10px;transform:rotate(-12deg) scale(2.4);opacity:0;pointer-events:none}
+.hit .bigstamp{animation:thump .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes thump{to{transform:rotate(-12deg) scale(1);opacity:.9}}
+@media(prefers-reduced-motion:reduce){.hit .bigstamp{animation:none;transform:rotate(-12deg);opacity:.9}}
+.clues{background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:6px}
+.clues p{margin:0}
+.hide{display:none!important}
+.overlay{position:fixed;inset:0;background:#06140ee6;display:grid;place-items:center;padding:16px;overflow:auto;z-index:5}
+.overlay .dos{width:100%}
+.ask{text-align:center}
+.ask .stamp{margin:10px 0 18px}
+footer{color:#bfb393;font-size:13px;text-align:center;padding:10px 16px 30px}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}.prow{grid-template-columns:minmax(0,1fr) auto;}.prow .amp{display:none}.folder::before{width:140px}}
+.bets{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.bets li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px}
+.bets .nm{font-weight:700}
+.stack3{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px;min-height:14px}
+.chipc{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f06b5f,var(--red) 60%);box-shadow:inset 0 0 0 2px #fff6,0 1px 0 #7a1510}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;padding:0;font-size:22px}
+.step output{font:22px "Special Elite",monospace;width:2ch;text-align:center}
+.bank{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px;font:20px "Special Elite",monospace}
+.bank .stack3{min-height:18px}
+.bank .chipc{width:18px;height:18px}
+.code{font:13px/1.4 ui-monospace,monospace;background:#fbf3dc;border:1.5px dashed var(--muted);border-radius:6px;padding:10px;overflow-wrap:anywhere;max-height:120px;overflow:auto}
+textarea{min-height:90px;resize:vertical}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:#0000001a}
+.st.ok{background:#1f7a4a;color:#fff}
+.odds{font-size:14px;color:var(--muted);margin-top:6px}
+.phase{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 30px;padding:0;list-style:none}
+.phase li{padding:6px 12px;border-radius:99px;border:1.5px solid #f3ead244;color:#d9ceb0;font-size:14px}
+.phase li.on{background:var(--gold);border-color:var(--gold);color:#1d1a14;font-weight:700}
+.phase li.ok{border-color:#f3ead2aa;color:#f3ead2}
+.mute{position:fixed;bottom:12px;right:12px;z-index:9;min-height:40px;padding:6px 12px;font-size:13px;background:#0f2a20cc;color:#f3ead2;border-color:#f3ead266}
+.toggles{display:grid;gap:8px;margin-top:6px}
+.tg{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;cursor:pointer}
+.tg input{width:22px;height:22px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--red)}
+.ex{width:64px;text-align:center;padding:6px;min-height:36px}
+.agent .xr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.lockmsg{background:var(--ink);color:var(--paper);border-radius:8px;padding:10px 14px;margin:0 0 16px;font-size:15px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacity:.6;cursor:not-allowed}
+.goldc{background:radial-gradient(circle at 35% 35%,#ffe9a3,var(--gold) 60%);box-shadow:inset 0 0 0 2px #fff8,0 1px 0 #8a6a1c}
+.blkc{background:#1d1a14;box-shadow:inset 0 0 0 2px #c62a1f}
+.special{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+@media(max-width:600px){.special{grid-template-columns:minmax(0,1fr)}}
+.pct{font-size:13px;color:var(--muted)}
+.cd{font:18px "Special Elite",monospace;color:var(--red);margin:0 0 10px}
+.reel{position:relative;height:88px;margin:18px 0;border:3px solid var(--ink);border-radius:10px;background:#fbf3dc;overflow:hidden;box-shadow:inset 0 10px 14px -8px #0006,inset 0 -10px 14px -8px #0006}
+.reel .strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.reel .it{height:88px;display:grid;place-items:center;font:400 clamp(26px,6.5vw,44px)/1 "Special Elite",monospace;padding:0 12px;text-align:center;overflow-wrap:anywhere}
+.reel::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed #c62a1f55}
+.reelwrap{position:relative}
+.reelwrap .bigstamp{right:4%;bottom:-6px}
+.lever{width:100%;font-size:19px;padding:16px}
+.facts{display:grid;gap:6px;margin:14px 0}
+.facts p{margin:0}
+.audit li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.audit{list-style:none;padding:0;margin:10px 0}
+.pass{font-weight:800;color:#1f7a4a;flex:none;width:5.5em}
+.fail{font-weight:800;color:var(--red);flex:none;width:5.5em}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:14px 0}
+.aw{background:var(--ink);color:var(--paper);border-radius:10px;padding:14px}
+.aw b{display:block;font:400 20px/1.2 "Special Elite",monospace;color:var(--gold);margin-bottom:4px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;background:#fbf3dc;border-radius:8px}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.r,.tbl th.r{text-align:right;white-space:nowrap}
+@media(max-width:600px){.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 10px;display:flex;justify-content:space-between;gap:12px;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left}.stack td.r{text-align:right}}
+.dlg{background:var(--paper);color:var(--ink);border-radius:10px;padding:24px;max-width:460px;width:100%}
+.warn{background:#fbe3d0;border-left:4px solid var(--red);padding:10px 14px;border-radius:4px;margin:10px 0;font-size:15px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
+.simple{font-size:19px}
+.simple h1{font-size:clamp(34px,8vw,48px)}
+.simple p{font-size:19px}
+.sbig{width:100%;min-height:64px;font-size:21px;margin-top:14px}
+.bigleft{font:24px "Special Elite",monospace;margin:8px 0 14px}
+.snames{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px}
+.sname{min-height:68px;justify-content:space-between;font-size:22px;background:#fbf3dc;border:2.5px solid var(--ink);text-align:left;padding:10px 16px}
+.sname:active{background:#f0dca0}
+.scount{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:flex-end;font-size:20px}
+.sminus{min-height:68px;font-size:30px;padding:0}
+.simple textarea{font-size:19px}
+</style>
+
+</head>
+<body>
+<button class="mute" id="mute" type="button">Som ligado</button>
+
+<main id="org" class="band">
+ <div class="wrap">
+  <h1>Cassino do Amigo Secreto</h1>
+  <p class="lead">Cada agente aposta fichas, escondido, em quem quer tirar. Mais fichas dão mais chance, nunca certeza. Ninguém tira a si mesmo, ninguém vê as apostas dos outros e, depois da troca, a auditoria prova que foi tudo limpo.</p>
+  <form class="add" id="openF" style="margin:0 0 24px;max-width:640px">
+   <input id="openCode" placeholder="Recebeu um convite ou dossiê? Cole o link aqui" aria-label="Link ou código recebido">
+   <button type="submit" style="color:#f3ead2;border-color:#f3ead2">Abrir</button>
+  </form>
+  <ol class="phase" id="phase"><li>1. Montar o grupo</li><li>2. Apostas</li><li>3. Cassino</li><li>4. Auditoria e placar</li></ol>
+  <p class="warn hide" id="noStore">Este navegador não está guardando os dados. Não feche nem recarregue a página até o fim, ou copie o backup no final.</p>
+
+  <section class="folder" id="setup">
+   <span class="tab">Arquivo <span id="fileNo"></span></span>
+   <div class="top">
+    <div><h2>1. Painel do moderador</h2><p class="small" id="sampleNote">Exemplo preenchido para você ver funcionando. Troque pelos nomes do seu grupo.</p></div>
+    <span class="stamp">Confidencial</span>
+   </div>
+   <p class="lockmsg hide" id="lockMsg">O sorteio já foi feito, então o grupo está travado. Para mudar algo, refaça o sorteio na etapa 3.</p>
+   <fieldset id="setupFs">
+   <div class="grid">
+    <div>
+     <label class="tg" style="background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:12px"><input type="checkbox" id="oSimple"><span><b>Modo simples</b> (para quem tem dificuldade com celular): letras grandes, toca no nome para pôr fichas e um botão que manda tudo pelo WhatsApp direto para você. Desliga as fichas especiais e o palpite.</span></label>
+     <div class="row2">
+      <div><label for="gMod">Seu nome (moderador)</label><input id="gMod" maxlength="30" placeholder="Ex.: Eduardo"></div>
+      <div><label for="gPhone">Seu WhatsApp com DDD</label><input id="gPhone" maxlength="20" inputmode="tel" placeholder="Ex.: 11 91234-5678"></div>
+     </div>
+     <p class="small hide" id="simpleNote" style="margin:6px 0 0">Com seu WhatsApp preenchido, o botão verde de cada pessoa já abre a conversa com você.</p>
+     <label for="gName">Nome da operação</label>
+     <input id="gName" maxlength="40" placeholder="Ex.: Natal da família Souza">
+     <div class="row2">
+      <div><label for="gVal">Valor sugerido</label><input id="gVal" maxlength="20" placeholder="Ex.: R$ 100"></div>
+      <div><label for="gDate">Data da troca</label><input id="gDate" maxlength="30" placeholder="Ex.: 24/12, 20h"></div>
+     </div>
+     <label for="gNote">Recado para os agentes (opcional)</label>
+     <input id="gNote" maxlength="80" placeholder="Ex.: Embrulho criativo vale ponto extra">
+     <div class="row2">
+      <div><label for="gK">Fichas por pessoa</label><input id="gK" type="number" min="1" max="50" inputmode="numeric"></div>
+      <div><label for="gDl">Apostas fecham em</label><input id="gDl" type="datetime-local"></div>
+     </div>
+     <label>Fichas especiais</label>
+     <div class="toggles">
+      <label class="tg"><input type="checkbox" id="oGold"><span><b>Ficha dourada:</b> cada um ganha uma que vale por 3.</span></label>
+      <label class="tg"><input type="checkbox" id="oBlock"><span><b>Ficha de bloqueio:</b> diminui para um quarto a chance de tirar alguém.</span></label>
+      <label class="tg"><input type="checkbox" id="oMyst"><span><b>Ficha misteriosa:</b> na hora do cassino, cai uma ficha extra de cada um numa pessoa aleatória.</span></label>
+     </div>
+     <hr class="sep">
+     <h2>Quem não pode se tirar</h2>
+     <p class="small">Casais, irmãos, quem se tirou ano passado. Esses nomes nem aparecem na aposta.</p>
+     <div class="prow">
+      <select id="pA" aria-label="Primeira pessoa"></select><span class="amp tw">e</span>
+      <select id="pB" aria-label="Segunda pessoa"></select>
+      <button id="pAdd" type="button">Bloquear</button>
+     </div>
+     <div class="pairs" id="pairs"></div>
+    </div>
+    <div>
+     <h2>Agentes (<span id="count">0</span>)</h2>
+     <p class="small">Pistas: dicas ou desejos que você sabe da pessoa. Fichas extras: modo vingança para quem foi azarado no ano passado.</p>
+     <ul class="agents" id="agents"></ul>
+     <form class="add" id="addF">
+      <input id="newName" maxlength="30" placeholder="Nome do novo agente" aria-label="Nome do novo agente">
+      <button type="submit">Adicionar</button>
+     </form>
+    </div>
+   </div>
+   </fieldset>
+   <p class="err" id="err" role="alert"></p>
+   <div class="actions">
+    <button class="go" id="toBets" type="button">Abrir a rodada de apostas</button>
+    <button id="clear" type="button">Começar do zero</button>
+   </div>
+  </section>
+
+  <section class="folder hide" id="betting" style="margin-top:44px">
+   <span class="tab">Sala de espera</span>
+   <div class="top">
+    <div><h2>2. Sala de espera das apostas</h2>
+     <p class="small"><b id="betCount">0</b> de <b id="betTotal">0</b> já apostaram. <span id="dlInfo"></span> Você vê quem apostou, nunca em quem.</p></div>
+    <span class="stamp">Apostas lacradas</span>
+   </div>
+   <p class="rule"><b>À distância:</b> mande o convite pelo WhatsApp; a pessoa aposta e te devolve um código, que você cola abaixo. <b>Todos juntos:</b> toque em "Apostar aqui" e passe o celular.</p>
+   <ul class="res" id="betList" style="margin-top:14px"></ul>
+   <h2 style="margin-top:22px">Recebeu códigos? Cole aqui</h2>
+   <p class="small" style="margin:0 0 4px">Quem aposta pelo convite te devolve uma mensagem com um código que começa com <b class="tw">resp-</b>. Cole a mensagem inteira aqui (pode ser várias de uma vez) e toque em Registrar. Só assim a aposta aparece como feita. Se você apostou neste mesmo celular, ela entra sozinha.</p>
+   <label for="codes" class="hide">Códigos de aposta recebidos</label>
+   <textarea id="codes" placeholder="Cole aqui uma ou várias mensagens com códigos resp-"></textarea>
+   <div class="actions" style="margin-top:10px"><button id="regCodes" type="button">Registrar códigos</button></div>
+   <div id="regMsg" role="status" class="small" style="margin-top:8px"></div>
+   <hr class="sep">
+   <div class="actions">
+    <button class="go" id="draw" type="button">Ativar o cassino</button>
+    <button id="resetBets" type="button">Zerar apostas</button>
+   </div>
+   <p class="err" id="err2" role="alert"></p>
+  </section>
+
+  <section class="folder hide" id="results" style="margin-top:44px">
+   <span class="tab">Dossiês lacrados</span>
+   <div class="top">
+    <div><h2>3. Cassino ativado</h2>
+     <p class="small" id="sealInfo"></p></div>
+    <span class="stamp">Lacrado</span>
+   </div>
+   <p class="warn hide" id="resendWarn">Esta página foi recarregada depois do sorteio. Os links reenviados daqui abrem o dossiê, mas sem a chave da auditoria. Quem já recebeu o link original continua com a chave.</p>
+   <p class="rule"><b>À distância:</b> WhatsApp ou Copiar link ao lado de cada nome. <b>Todos juntos:</b> "Passar o celular". Cada resultado está dentro do link da própria pessoa, então não abra o dos outros.</p>
+   <div id="pre"></div>
+   <ul class="res" id="resList" style="margin-top:14px"></ul>
+   <div class="actions"><button id="redo" type="button">Refazer o sorteio</button></div>
+  </section>
+
+  <section class="folder hide" id="audit" style="margin-top:44px">
+   <span class="tab">Auditoria</span>
+   <div class="top">
+    <div><h2>4. Auditoria fase 2 e placar</h2>
+     <p class="small">Depois da troca de presentes, cada agente te manda a chave que está no dossiê dele. Com <b id="thNeed">0</b> chaves o cofre abre. Antes disso, nem você consegue ver nada.</p></div>
+    <span class="stamp">Cofre</span>
+   </div>
+   <p><b id="keyCount">0</b> de <b id="keyNeed">0</b> chaves necessárias.</p>
+   <label for="keys">Chaves recebidas</label>
+   <textarea id="keys" placeholder="Cole mensagens com chave- ou o próprio link do dossiê"></textarea>
+   <div class="actions" style="margin-top:10px"><button id="regKeys" type="button">Registrar chaves</button><button class="go" id="openAudit" type="button" disabled>Abrir o cofre e auditar</button></div>
+   <div id="keyMsg" role="status" class="small" style="margin-top:8px"></div>
+   <div id="auditOut"></div>
+  </section>
+
+  <section class="folder" id="backup" style="margin-top:44px">
+   <span class="tab">Backup</span>
+   <h2>Backup do moderador</h2>
+   <p class="small">Guarda o grupo, as apostas lacradas e o cofre para continuar em outro aparelho. Não contém nenhuma chave, então não revela o sorteio.</p>
+   <div class="actions"><button id="bkCopy" type="button">Copiar backup</button></div>
+   <label for="bkIn">Restaurar de um backup</label>
+   <div class="add" style="margin-top:0"><input id="bkIn" placeholder="Cole o código backup-"><button id="bkLoad" type="button">Restaurar</button></div>
+   <p class="small" id="bkMsg" role="status"></p>
+  </section>
+ </div>
+</main>
+
+<main id="solo" class="band hide"><div class="dos" id="soloBox"></div></main>
+<div class="overlay hide" id="ov"><div class="dos" id="ovBox"></div></div>
+<canvas id="confetti" class="hide"></canvas>
+
+<footer>Sorteio com peso: cada combinação possível sai com chance proporcional às fichas. Quem não recebeu ficha ainda pode ser tirado.</footer>
+
+<script>
+{
+/* ===== núcleo do sorteio: puro, determinístico e testável ===== */
+const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function toB62(bytes) { let x = 1n; for (const b of bytes) x = (x << 8n) | BigInt(b); let s = ""; while (x > 0n) { s = B62[Number(x % 62n)] + s; x /= 62n; } return s; }
+function fromB62(s) { let x = 0n; for (const c of s) { const v = B62.indexOf(c); if (v < 0) throw new Error("b62"); x = x * 62n + BigInt(v); } const out = []; while (x > 1n) { out.unshift(Number(x & 255n)); x >>= 8n; } return new Uint8Array(out); }
+const cryptoBytes = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+const unhex = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
+function mask(seed, len) { const ks = new Uint8Array(len); let s = seed >>> 0 || 1; for (let i = 0; i < len; i++) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; ks[i] = s >>> 24; } return ks; }
+/* códigos: o conteúdo vai embaralhado (não legível a olho), não é criptografia */
+function encode(prefix, obj) {
+  const data = new TextEncoder().encode(JSON.stringify(obj)); const seed = cryptoBytes(4);
+  const sv = (seed[0] << 24 | seed[1] << 16 | seed[2] << 8 | seed[3]) >>> 0; const ks = mask(sv, data.length);
+  const out = new Uint8Array(4 + data.length); out.set(seed); data.forEach((b, i) => out[4 + i] = b ^ ks[i]);
+  return prefix + "-" + toB62(out);
+}
+function decode(prefix, code) {
+  const m = String(code || "").match(new RegExp("(?:^|[^0-9A-Za-z])" + prefix + "-([0-9A-Za-z]+)")) || String(code || "").match(new RegExp("^" + prefix + "-([0-9A-Za-z]+)"));
+  if (!m) return null;
+  try { const b = fromB62(m[1]); if (b.length < 5) return null; const sv = (b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0; const ks = mask(sv, b.length - 4);
+    return JSON.parse(new TextDecoder().decode(b.slice(4).map((x, i) => x ^ ks[i]))); } catch (e) { return null; }
+}
+function findCodes(prefix, text) { return (String(text).match(new RegExp(prefix + "-[0-9A-Za-z]+", "g")) || []); }
+
+/* gerador pseudoaleatório com semente (xoshiro128**): mesma semente, mesmo sorteio */
+function makeRng(seedHex) {
+  const rotl = (x, k) => (x << k) | (x >>> (32 - k));
+  const s = [0, 1, 2, 3].map(i => parseInt(seedHex.slice(i * 8, i * 8 + 8), 16) >>> 0);
+  if (!(s[0] | s[1] | s[2] | s[3])) s[0] = 1;
+  const next = () => {
+    const r = Math.imul(rotl(Math.imul(s[1], 5), 7), 9) >>> 0; const t = s[1] << 9;
+    s[2] ^= s[0]; s[3] ^= s[1]; s[1] ^= s[2]; s[0] ^= s[3]; s[2] ^= t; s[3] = rotl(s[3], 11);
+    return r;
+  };
+  for (let i = 0; i < 16; i++) next();
+  return { f: () => next() / 4294967296, int: n => Math.floor(next() / 4294967296 * n) };
+}
+
+const canon = v => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]" : (v && typeof v === "object") ? "{" + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v);
+async function sha256hex(str) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)))); }
+
+/* regras da operação */
+const namesOf = op => op.people.map(p => p.n);
+const isBlocked = (op, a, b) => (op.pairs || []).some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const allowedFor = (op, n) => namesOf(op).filter(m => m !== n && !isBlocked(op, n, m));
+const chipsFor = (op, n) => (op.k || 10) + Math.max(0, Math.floor(((op.people.find(p => p.n === n) || {}).extra) || 0));
+function validateBet(op, bet) {
+  if (!bet || typeof bet !== "object") return "aposta vazia";
+  const names = namesOf(op);
+  if (!names.includes(bet.n)) return "agente não está na operação";
+  const al = allowedFor(op, bet.n); const b = bet.b || {};
+  let sum = 0;
+  for (const [k, v] of Object.entries(b)) {
+    if (!al.includes(k)) return `aposta em ${k}, que não pode ser tirado por ${bet.n}`;
+    if (!Number.isInteger(v) || v < 0) return "número de fichas inválido";
+    sum += v;
+  }
+  if (sum > chipsFor(op, bet.n)) return `usou ${sum} fichas, mas tinha ${chipsFor(op, bet.n)}`;
+  if (bet.gold != null) { if (!op.opts.gold) return "ficha dourada não está ativa"; if (!al.includes(bet.gold)) return "ficha dourada em alvo inválido"; }
+  if (bet.blk != null) { if (!op.opts.block) return "ficha de bloqueio não está ativa"; if (!al.includes(bet.blk)) return "bloqueio em alvo inválido";
+    if (bet.blk === bet.gold || (b[bet.blk] || 0) > 0) return "não dá para bloquear e apostar na mesma pessoa"; }
+  if (bet.guess != null && (!names.includes(bet.guess) || bet.guess === bet.n)) return "palpite inválido";
+  return "";
+}
+const BLOCK_FACTOR = 0.25;
+function weights(op, bets, mystery) {
+  const N = namesOf(op);
+  return N.map(g => N.map(r => {
+    if (g === r || isBlocked(op, g, r)) return 0;
+    const bt = bets[g] || {}; let w = 1 + ((bt.b || {})[r] || 0) + (bt.gold === r ? 3 : 0) + (mystery[g] === r ? 1 : 0);
+    if (bt.blk === r) w *= BLOCK_FACTOR;
+    return w;
+  }));
+}
+
+/* sorteio */
+function uniformDraw(W, rng) {
+  const n = W.length;
+  for (let t = 0; t < 300000; t++) {
+    const a = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = rng.int(i + 1); const x = a[i]; a[i] = a[j]; a[j] = x; }
+    if (a.every((r, g) => W[g][r] > 0)) return a;
+  }
+  return null;
+}
+/* Metropolis: troca alvos aos pares e em trios; no fim cada combinação sai com chance proporcional ao produto dos pesos */
+function weightedDraw(W, rng, count) {
+  const n = W.length; const a = uniformDraw(W, rng); if (!a) return null;
+  const steps = Math.max(30000, 5000 * n); const burn = steps >> 1;
+  const C = count ? W.map(r => r.map(() => 0)) : null;
+  for (let s = 0; s < steps; s++) {
+    if (n >= 3 && rng.int(2)) {
+      const i = rng.int(n); let j = rng.int(n - 1); if (j >= i) j++;
+      let k = rng.int(n - 2); const lo = Math.min(i, j), hi = Math.max(i, j); if (k >= lo) k++; if (k >= hi) k++;
+      const old = W[i][a[i]] * W[j][a[j]] * W[k][a[k]], nw = W[i][a[j]] * W[j][a[k]] * W[k][a[i]];
+      const u = rng.f(); if (nw > 0 && u * old < nw) { const t = a[i]; a[i] = a[j]; a[j] = a[k]; a[k] = t; }
+    } else {
+      const i = rng.int(n); let j = rng.int(n - 1); if (j >= i) j++;
+      const old = W[i][a[i]] * W[j][a[j]], nw = W[i][a[j]] * W[j][a[i]];
+      const u = rng.f(); if (nw > 0 && u * old < nw) { const t = a[i]; a[i] = a[j]; a[j] = t; }
+    }
+    if (C && s >= burn) for (let g = 0; g < n; g++) C[g][a[g]]++;
+  }
+  return { a, C, samples: steps - burn };
+}
+function permanent(M) { // Ryser
+  const n = M.length; if (!n) return 1; let total = 0;
+  for (let S = 1; S < (1 << n); S++) {
+    let prod = 1, bits = 0; for (let j = 0; j < n; j++) if (S >> j & 1) bits++;
+    for (let i = 0; i < n && prod !== 0; i++) { let s = 0; for (let j = 0; j < n; j++) if (S >> j & 1) s += M[i][j]; prod *= s; }
+    total += ((n - bits) % 2 ? -1 : 1) * prod;
+  }
+  return total;
+}
+function exactProbs(W) {
+  const n = W.length; const P = permanent(W);
+  return W.map((row, g) => row.map((w, r) => w ? w * permanent(W.filter((_, i) => i !== g).map(x => x.filter((_, j) => j !== r))) / P : 0));
+}
+const ANIMAIS = ["Rena","Coruja","Raposa","Pinguim","Lince","Falcão","Tamanduá","Lontra","Tucano","Urso","Gato","Jabuti","Arara","Lobo","Bem-te-vi","Polvo","Capivara","Onça","Flamingo","Morcego"];
+const ADJ = ["de Prata","Invisível","Veloz","de Gelo","Fantasma","Estelar","Imprevisível","de Ouro","de Neon","Implacável","Lunar","Polar","Sutil","Elegante"];
+function runDraw(op, bets, seedHex) {
+  const rng = makeRng(seedHex); const N = namesOf(op); const n = N.length;
+  const mystery = {};
+  if (op.opts.mystery) N.forEach(g => { const al = allowedFor(op, g); if (al.length) mystery[g] = al[rng.int(al.length)]; });
+  const W = weights(op, bets, mystery);
+  const d = weightedDraw(W, rng, n > 10); if (!d) return null;
+  const P = n <= 10 ? exactProbs(W) : d.C.map(r => r.map(c => c / d.samples));
+  const pool = []; ANIMAIS.forEach(a => ADJ.forEach(j => pool.push(a + " " + j)));
+  const codenames = {}; N.forEach(g => { const i = rng.int(pool.length); codenames[g] = pool.splice(i, 1)[0]; });
+  const result = {}; N.forEach((g, i) => result[g] = N[d.a[i]]);
+  return { mystery, result, codenames, W, P, exact: n <= 10 };
+}
+const thresholdFor = n => Math.min(n, Math.floor(n / 2) + 1);
+
+/* partilha de segredo de Shamir em GF(256): a chave da auditoria só abre com a maioria dos pedaços */
+const GF = (() => { const exp = new Uint8Array(512), log = new Uint8Array(256); let x = 1;
+  for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x ^= (x << 1) ^ ((x & 0x80) ? 0x11b : 0); x &= 255; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  return { mul: (a, b) => a && b ? exp[log[a] + log[b]] : 0, div: (a, b) => a ? exp[(log[a] + 255 - log[b]) % 255] : 0 }; })();
+function shamirSplit(secret, n, t) {
+  const shares = Array.from({length: n}, (_, i) => { const s = new Uint8Array(secret.length + 1); s[0] = i + 1; return s; });
+  for (let k = 0; k < secret.length; k++) {
+    const coef = [secret[k], ...cryptoBytes(t - 1)];
+    for (let i = 0; i < n; i++) { const x = i + 1; let y = 0; for (let c = coef.length - 1; c >= 0; c--) y = GF.mul(y, x) ^ coef[c]; shares[i][k + 1] = y; }
+  }
+  return shares;
+}
+function shamirCombine(shares) {
+  const len = shares[0].length - 1; const out = new Uint8Array(len);
+  for (let k = 0; k < len; k++) { let s = 0;
+    for (let i = 0; i < shares.length; i++) { const xi = shares[i][0]; let num = 1, den = 1;
+      for (let j = 0; j < shares.length; j++) if (j !== i) { const xj = shares[j][0]; num = GF.mul(num, xj); den = GF.mul(den, xi ^ xj); }
+      s ^= GF.mul(shares[i][k + 1], GF.div(num, den)); }
+    out[k] = s; }
+  return out;
+}
+const b64 = u => btoa(String.fromCharCode(...u));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function aesSeal(keyBytes, text) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt"]); const iv = cryptoBytes(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, new TextEncoder().encode(text)));
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function aesOpen(keyBytes, box) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(box.iv)}, key, unb64(box.ct)));
+}
+
+/* monta o sorteio completo e o registro lacrado */
+function slimOp(op, id, drawNo) { return { id, no: drawNo, k: op.k || 10, people: op.people.map(p => ({n: p.n, extra: Math.max(0, Math.floor(p.extra || 0))})), pairs: (op.pairs || []).map(x => x.slice()), opts: {gold: !!op.opts.gold, block: !!op.opts.block, mystery: !!op.opts.mystery} }; }
+const slimBet = b => ({ n: b.n, b: b.b || {}, gold: b.gold ?? null, blk: b.blk ?? null, guess: b.guess ?? null, t: b.t || 0 });
+async function sealDraw(op, opId, drawNo, betsIn) {
+  const sop = slimOp(op, opId, drawNo); const bets = {};
+  Object.values(betsIn).forEach(b => { if (!validateBet(sop, b)) bets[b.n] = slimBet(b); });
+  const seed = hex(cryptoBytes(16));
+  const d = runDraw(sop, bets, seed); if (!d) return null;
+  const N = namesOf(sop);
+  const probs = {}; N.forEach((g, i) => probs[g] = Math.round(d.P[i][N.indexOf(d.result[g])] * 10000) / 10000);
+  const R = { v: 1, op: sop, bets, seed, at: Date.now(), mystery: d.mystery, result: d.result, codenames: d.codenames, probs, exact: d.exact };
+  const seal = (await sha256hex(canon(R))).slice(0, 16);
+  const key = cryptoBytes(32); const th = thresholdFor(N.length);
+  const shares = shamirSplit(key, N.length, th).map(s => toB62(s));
+  const vault = await aesSeal(key, JSON.stringify(R));
+  return { R, seal, th, shares, vault, d };
+}
+async function openVault(vault, shareStrs) {
+  const key = shamirCombine(shareStrs.map(s => fromB62(s)));
+  return JSON.parse(await aesOpen(key, vault));
+}
+function same(a, b) { return canon(a) === canon(b); }
+async function verifyRecord(R, seal) {
+  const out = []; const ok = (t, pass, extra) => out.push({t, pass: !!pass, extra: extra || ""});
+  ok("O registro bate com o selo publicado em cada dossiê", (await sha256hex(canon(R))).slice(0, 16) === seal);
+  const op = R.op, N = namesOf(op);
+  const badBets = Object.values(R.bets).map(b => validateBet(op, b)).filter(Boolean);
+  ok("Todas as apostas respeitam as regras (fichas, alvos, bloqueios)", !badBets.length, badBets.join("; "));
+  const tg = Object.values(R.result);
+  ok("Cada agente tirou exatamente uma pessoa", N.every(g => N.includes(R.result[g])) && Object.keys(R.result).length === N.length);
+  ok("Cada agente foi tirado exatamente uma vez", new Set(tg).size === N.length);
+  ok("Ninguém tirou a si mesmo", N.every(g => R.result[g] !== g));
+  ok("Nenhuma dupla bloqueada se tirou", N.every(g => !isBlocked(op, g, R.result[g])));
+  const d = runDraw(op, R.bets, R.seed);
+  ok("Refazendo o sorteio com a mesma semente, o resultado é idêntico", d && same(d.result, R.result) && same(d.mystery, R.mystery) && same(d.codenames, R.codenames));
+  const pOk = d && N.every((g, i) => Math.abs(d.P[i][N.indexOf(R.result[g])] - R.probs[g]) < 1e-3);
+  ok("As chances mostradas nos dossiês foram calculadas certo", pOk);
+  return { checks: out, d };
+}
+
+/* ===== aplicativo ===== */
+const BASE = (() => { try { const h = location.hostname; if (/^https?:$/.test(location.protocol) && h && !/claude|anthropic|usercontent|localhost/.test(h)) return location.origin + location.pathname; } catch (e) {} return "https://claude.ai/artifact/D2rtMipJHN5ot4ZwaQyj5f"; })();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const linkFor = code => BASE + "#" + code;
+const phoneOf = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d.length >= 12 ? d : ""; };
+const wa = (text, phone) => "https://wa.me/" + (phoneOf(phone) || "") + "?text=" + encodeURIComponent(text);
+const pct = p => (p >= 0.995 ? Math.round(p * 100) : p < 0.01 ? (p * 100).toFixed(1) : Math.round(p * 100)) + "%";
+const chip = cls => `<span class="chipc ${cls || ""}"></span>`;
+const chips = (n, cls) => Array.from({length: n}, () => chip(cls)).join("");
+const plural = (n, s, p) => n + " " + (n === 1 ? s : p);
+const fmtDate = ms => new Date(ms).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+
+/* armazenamento */
+let canStore = true;
+try { localStorage.setItem("cas-t", "1"); localStorage.removeItem("cas-t"); } catch (e) { canStore = false; }
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/* som */
+let muted = lsGet("cas-mute") === "1"; let AC = null;
+const ac = () => { if (muted) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; } catch (e) { return null; } };
+function beep(freq, dur, type, vol, when) {
+  const a = ac(); if (!a) return; const t = a.currentTime + (when || 0);
+  const o = a.createOscillator(), g = a.createGain(); o.type = type || "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sTick = () => beep(1200, 0.03, "square", 0.03);
+const sCoin = () => { beep(988, 0.08, "square", 0.04); beep(1319, 0.18, "square", 0.04, 0.08); };
+const sWin = big => [523, 659, 784, 1047, ...(big ? [1319, 1568] : [])].forEach((f, i) => beep(f, 0.22, "triangle", 0.07, i * 0.11));
+const renderMute = () => { $("mute").textContent = muted ? "Som desligado" : "Som ligado"; $("mute").setAttribute("aria-pressed", String(!muted)); };
+$("mute").addEventListener("click", () => { muted = !muted; lsSet("cas-mute", muted ? "1" : "0"); renderMute(); if (!muted) sCoin(); });
+renderMute();
+
+/* confete */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("confetti"); cv.classList.remove("hide"); const ctx = cv.getContext("2d");
+  const W = cv.width = innerWidth, H = cv.height = innerHeight; const cols = ["#c62a1f", "#d8b25a", "#ecd9a5", "#1f7a4a", "#ffffff"];
+  const ps = Array.from({length: 160}, () => ({x: W / 2 + (Math.random() - .5) * 80, y: H * .45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 15 - 4, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * 5)], a: Math.random() * 6}));
+  const t0 = performance.now();
+  const step = t => { ctx.clearRect(0, 0, W, H);
+    ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore(); });
+    if (t - t0 < 3200) requestAnimationFrame(step); else { ctx.clearRect(0, 0, W, H); cv.classList.add("hide"); } };
+  requestAnimationFrame(step);
+}
+
+/* diálogos (alert e confirm não funcionam aqui) */
+function ask(html, okLabel, cancelLabel) {
+  return new Promise(res => {
+    $("ovBox").innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}<div class="actions"><button class="go" id="dOk" type="button">${esc(okLabel || "Confirmar")}</button>${cancelLabel === null ? "" : `<button id="dNo" type="button">${esc(cancelLabel || "Cancelar")}</button>`}</div></div>`;
+    $("ov").classList.remove("hide"); $("dOk").focus();
+    const done = v => { closeOv(); res(v); };
+    $("dOk").onclick = () => done(true); if ($("dNo")) $("dNo").onclick = () => done(false);
+  });
+}
+const closeOv = () => { $("ov").classList.add("hide"); $("ovBox").innerHTML = ""; };
+async function copyText(btn, text, label) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copiado"; }
+  catch (e) { await ask(`<h2>Copie manualmente</h2><p class="small">Selecione o texto abaixo e copie.</p><div class="code">${esc(text)}</div>`, "Fechar", null); }
+  setTimeout(() => btn.textContent = label, 1600);
+}
+
+/* ===== estado do moderador ===== */
+const newId = () => toB62(cryptoBytes(5)).slice(0, 7);
+const SAMPLE = () => ({ v: 2, id: newId(), sample: true,
+  op: { g: "Natal da família", v: "R$ 100", d: "24/12, depois da ceia", note: "Embrulho criativo vale ponto extra", k: 10, dl: "",
+    opts: {gold: true, block: true, mystery: true}, pairs: [["Ana", "Bruno"]],
+    people: [{n:"Ana",p:"Ama café e plantas",extra:0},{n:"Bruno",p:"Torce pro Flamengo, vive de fone",extra:0},{n:"Carla",p:"Lê tudo de suspense",extra:0},{n:"Diego",p:"Cozinha nos fins de semana",extra:0},{n:"Eduardo",p:"",extra:0},{n:"Fernanda",p:"Coleciona canecas",extra:3}] },
+  bets: "", drawNo: 0, draw: null, keys: {}, audit: null });
+let ST; try { ST = JSON.parse(lsGet("cas-v2") || "null"); } catch (e) { ST = null; }
+if (!ST || ST.v !== 2 || !ST.op) ST = SAMPLE();
+let BETS = decode("cofre", ST.bets || "") || {};
+let FULL = null; // links com chave da auditoria: só existem na memória desta sessão
+const save = () => { ST.bets = encode("cofre", BETS); lsSet("cas-v2", JSON.stringify(ST)); };
+const dlMs = () => { if (!ST.op.dl) return 0; const t = new Date(ST.op.dl).getTime(); return isNaN(t) ? 0 : t; };
+const sop = () => slimOp(ST.op, ST.id, ST.drawNo);
+const locked = () => !!ST.draw;
+
+function renderPhase() {
+  const ph = ST.audit ? 3 : ST.draw ? 2 : $("betting").classList.contains("hide") ? 0 : 1;
+  [...$("phase").children].forEach((li, i) => { li.className = i === ph ? "on" : i < ph ? "ok" : ""; });
+  $("noStore").classList.toggle("hide", canStore);
+}
+
+/* --- etapa 1 --- */
+const fields = [["gName","g"],["gVal","v"],["gDate","d"],["gNote","note"],["gDl","dl"],["gMod","mod"],["gPhone","wp"]];
+function loadFields() {
+  fields.forEach(([id, k]) => $(id).value = ST.op[k] || "");
+  $("gK").value = ST.op.k || 10;
+  $("oGold").checked = !!ST.op.opts.gold; $("oBlock").checked = !!ST.op.opts.block; $("oMyst").checked = !!ST.op.opts.mystery;
+  $("oSimple").checked = !!ST.op.simple; syncSimple();
+}
+fields.forEach(([id, k]) => $(id).addEventListener("input", e => { ST.op[k] = e.target.value; ST.sample = false; save(); renderBets(); }));
+$("gK").addEventListener("change", e => { const v = Math.min(50, Math.max(1, Math.floor(+e.target.value || 10))); e.target.value = v; ST.op.k = v; save(); renderBets(); });
+function syncSimple() {
+  const s = !!ST.op.simple;
+  ["oGold","oBlock","oMyst"].forEach(id => { $(id).disabled = s || locked(); if (s) $(id).checked = false; });
+  if (s) ST.op.opts = {gold: false, block: false, mystery: false};
+  $("simpleNote").classList.toggle("hide", !s);
+}
+$("oSimple").addEventListener("change", e => { ST.op.simple = e.target.checked; if (!ST.op.simple) { ST.op.opts = {gold: true, block: true, mystery: true}; ["oGold","oBlock","oMyst"].forEach(id => $(id).checked = true); } syncSimple(); save(); renderBets(); });
+[["oGold","gold"],["oBlock","block"],["oMyst","mystery"]].forEach(([id, k]) => $(id).addEventListener("change", e => { ST.op.opts[k] = e.target.checked; save(); renderBets(); }));
+
+function renderSetup() {
+  const P = ST.op.people;
+  $("fileNo").textContent = "nº " + ST.id;
+  $("count").textContent = P.length;
+  $("sampleNote").classList.toggle("hide", !ST.sample);
+  $("setupFs").disabled = locked(); $("lockMsg").classList.toggle("hide", !locked());
+  $("toBets").classList.toggle("hide", locked()); $("clear").classList.toggle("hide", locked());
+  $("agents").innerHTML = P.map((p, i) => `<li class="agent"><span class="num">${i + 1}</span>
+    <div><div class="nm">${esc(p.n)}</div><input data-i="${i}" data-f="p" maxlength="70" value="${esc(p.p)}" placeholder="Pistas ou desejos" aria-label="Pistas sobre ${esc(p.n)}">
+    <div class="xr"><label for="ex${i}" style="margin:0;font-weight:400">Fichas extras</label><input class="ex" id="ex${i}" data-i="${i}" data-f="extra" type="number" min="0" max="20" value="${p.extra || 0}"></div></div>
+    <button class="x" data-del="${i}" type="button" aria-label="Remover ${esc(p.n)}">×</button></li>`).join("") || `<li class="small">Nenhum agente ainda. Adicione abaixo.</li>`;
+  const opts = P.map(p => `<option>${esc(p.n)}</option>`).join("");
+  $("pA").innerHTML = opts; $("pB").innerHTML = opts; if (P.length > 1) $("pB").selectedIndex = 1;
+  ST.op.pairs = ST.op.pairs.filter(([a, b]) => P.some(p => p.n === a) && P.some(p => p.n === b));
+  $("pairs").innerHTML = ST.op.pairs.map(([a, b], i) => `<span class="chip">${esc(a)} e ${esc(b)} <button type="button" data-pr="${i}" aria-label="Desbloquear ${esc(a)} e ${esc(b)}">×</button></span>`).join("") || `<span class="small">Nenhuma restrição.</span>`;
+  save();
+}
+$("agents").addEventListener("input", e => {
+  const i = e.target.dataset.i, f = e.target.dataset.f; if (i == null) return;
+  if (f === "extra") ST.op.people[i].extra = Math.min(20, Math.max(0, Math.floor(+e.target.value || 0)));
+  else ST.op.people[i].p = e.target.value;
+  ST.sample = false; save(); if (f === "extra") renderBets();
+});
+$("agents").addEventListener("click", async e => {
+  const i = e.target.dataset.del; if (i == null) return;
+  const n = ST.op.people[i].n;
+  if (BETS[n] && !(await ask(`<h2>Remover ${esc(n)}?</h2><p>${esc(n)} já apostou, e essa aposta também será apagada.</p>`, "Remover"))) return;
+  ST.op.people.splice(+i, 1); delete BETS[n]; ST.sample = false; renderAll();
+});
+$("pairs").addEventListener("click", e => { const i = e.target.dataset.pr; if (i != null) { ST.op.pairs.splice(+i, 1); renderAll(); } });
+$("addF").addEventListener("submit", e => {
+  e.preventDefault(); const n = $("newName").value.trim().replace(/\s+/g, " "); $("err").textContent = "";
+  if (!n || locked()) return;
+  if (ST.op.people.some(p => p.n.toLowerCase() === n.toLowerCase())) { $("err").textContent = "Já tem um agente com esse nome. Use sobrenome ou apelido."; return; }
+  if (ST.op.people.length >= 40) { $("err").textContent = "O limite é 40 agentes."; return; }
+  ST.op.people.push({n, p: "", extra: 0}); ST.sample = false; $("newName").value = ""; renderAll(); $("newName").focus();
+});
+$("pAdd").addEventListener("click", () => {
+  const a = $("pA").value, b = $("pB").value; $("err").textContent = "";
+  if (!a || a === b) { $("err").textContent = "Escolha duas pessoas diferentes."; return; }
+  if (!isBlocked(ST.op, a, b)) ST.op.pairs.push([a, b]); renderAll();
+});
+$("clear").addEventListener("click", async () => {
+  if (!(await ask("<h2>Começar do zero?</h2><p>Apaga o grupo, as apostas e tudo desta operação.</p>", "Apagar tudo"))) return;
+  ST = { v: 2, id: newId(), sample: false, op: {g:"",v:"",d:"",note:"",k:10,dl:"",opts:{gold:true,block:true,mystery:true},pairs:[],people:[]}, bets: "", drawNo: 0, draw: null, keys: {}, audit: null };
+  BETS = {}; FULL = null; loadFields(); $("betting").classList.add("hide"); renderAll();
+});
+function feasible() { const s = sop(); return !!uniformDraw(weights(s, {}, {}), makeRng(hex(cryptoBytes(16)))); }
+$("toBets").addEventListener("click", () => {
+  $("err").textContent = "";
+  if (ST.op.people.length < 3) { $("err").textContent = "Precisa de pelo menos 3 agentes para a operação."; return; }
+  if (!feasible()) { $("err").textContent = "Com esses bloqueios não existe sorteio possível. Tire algum bloqueio."; return; }
+  $("betting").classList.remove("hide"); renderAll(); $("betting").scrollIntoView({behavior: "smooth", block: "start"});
+});
+
+/* --- etapa 2 --- */
+const inviteFor = n => encode("aposta", {op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: ST.op.simple ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)});
+function betProblems() {
+  const s = sop(); const out = [];
+  Object.values(BETS).forEach(b => { const m = validateBet(s, b); if (m) out.push(`${b.n}: ${m}`); });
+  return out;
+}
+function renderBets() {
+  if ($("betting").classList.contains("hide") && !Object.keys(BETS).length && !ST.draw) return;
+  if (Object.keys(BETS).length || ST.draw) $("betting").classList.remove("hide");
+  const N = ST.op.people.map(p => p.n);
+  Object.keys(BETS).forEach(k => { if (!N.includes(k)) delete BETS[k]; });
+  const dl = dlMs();
+  $("betTotal").textContent = N.length; $("betCount").textContent = Object.keys(BETS).length;
+  $("dlInfo").textContent = dl ? (Date.now() > dl ? `O prazo terminou em ${fmtDate(dl)}.` : `O prazo vai até ${fmtDate(dl)}.`) : "";
+  const s = sop();
+  $("betList").innerHTML = ST.op.people.map((p, i) => {
+    const b = BETS[p.n]; const prob = b ? validateBet(s, b) : ""; const late = b && dl && b.t > dl;
+    const st = !b ? `<span class="st">Aguardando</span>` : prob ? `<span class="st" style="background:var(--red);color:#fff">Refazer: ${esc(prob)}</span>` : `<span class="st ok">Apostou ${b.t ? "às " + esc(fmtDate(b.t)) : ""}</span>${late ? ` <span class="st">Fora do prazo</span>` : ""}`;
+    const msg = ST.op.simple ? `Oi, ${p.n}! Chegou a hora do amigo secreto${ST.op.g ? " (" + ST.op.g + ")" : ""}. Toque no link abaixo, escolha quem você quer tirar e no final toque no botão verde. ${linkFor(inviteFor(p.n))}`
+      : `Agente ${p.n}, a ${ST.op.g || "operação amigo secreto"} começou. Aposte suas fichas em quem você quer tirar e me devolva o código: ${linkFor(inviteFor(p.n))}`;
+    return `<li><div><div class="who">${esc(p.n)}</div>${st}</div>
+     <div class="b">${locked() ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
+     <button type="button" data-copy="${i}">Copiar convite</button>
+     <button type="button" data-bet="${i}">${b ? "Refazer aqui" : "Apostar aqui"}</button>
+     ${b ? `<button type="button" data-rm="${i}">Anular aposta</button>` : ""}`}</div></li>`;
+  }).join("");
+  ["regCodes", "draw", "resetBets", "codes"].forEach(id => $(id).disabled = locked());
+  save(); renderPhase();
+}
+$("betList").addEventListener("click", async e => {
+  const t = e.target, P = ST.op.people;
+  if (t.dataset.copy != null) { const n = P[+t.dataset.copy].n; copyText(t, linkFor(inviteFor(n)), "Copiar convite"); }
+  if (t.dataset.rm != null) { const n = P[+t.dataset.rm].n; if (await ask(`<h2>Anular a aposta de ${esc(n)}?</h2><p>${esc(n)} vai precisar apostar de novo, ou entra com chance igual para todos.</p>`, "Anular")) { delete BETS[n]; renderBets(); } }
+  if (t.dataset.bet != null) {
+    const n = P[+t.dataset.bet].n; const inv = decode("aposta", inviteFor(n));
+    handoff(n, "sua mesa de apostas", () => betForm($("ovBox"), inv, b => { BETS[n] = b; sCoin(); closeOv(); renderBets(); }, closeOv));
+  }
+});
+$("regCodes").addEventListener("click", () => {
+  const found = findCodes("resp", $("codes").value); const s = sop(); const msgs = []; let ok = 0;
+  found.forEach(c => {
+    const d = decode("resp", c);
+    if (!d) { msgs.push("Um código veio cortado. Peça para mandar de novo."); return; }
+    if (d.op !== ST.id) { msgs.push(`O código de ${d.n} é de outra operação.`); return; }
+    const m = validateBet(s, d); if (m) { msgs.push(`${d.n}: ${m}. Mande um convite novo.`); return; }
+    if (BETS[d.n] && (BETS[d.n].t || 0) > (d.t || 0)) { msgs.push(`${d.n}: já tinha uma aposta mais nova, mantive a mais nova.`); return; }
+    BETS[d.n] = d; ok++;
+  });
+  if (!found.length) msgs.push(findCodes("aposta", $("codes").value).length ? "Isso é um link de convite, não uma aposta. Cole aqui o código resp- que a pessoa te devolve depois de apostar." : "Não achei nenhum código. Os códigos de aposta começam com resp-.");
+  if (ok) { $("codes").value = ""; sCoin(); }
+  $("regMsg").innerHTML = (ok ? `<b>${plural(ok, "aposta registrada", "apostas registradas")}.</b> ` : "") + msgs.map(esc).join("<br>");
+  renderBets();
+});
+$("resetBets").addEventListener("click", async () => { if (await ask("<h2>Zerar todas as apostas?</h2><p>Todo mundo vai ter que apostar de novo.</p>", "Zerar")) { BETS = {}; renderBets(); } });
+
+/* formulário de aposta (usado no link e no passa-o-celular) */
+function simpleBetForm(box, inv, onDone, onCancel) {
+  const names = inv.o || []; const K = inv.k || 10; const b = {}; names.forEach(n => b[n] = 0);
+  box.innerHTML = `<article class="folder simple"><span class="tab">${esc(inv.g || "Amigo secreto")}</span>
+   <h1 style="color:var(--ink)">Olá, ${esc(inv.n)}!</h1>
+   <p>Toque no nome de quem você quer tirar no amigo secreto. <b>Cada toque é uma ficha.</b> Quanto mais fichas, mais chance.</p>
+   <p class="bigleft">Fichas sobrando: <b id="left">${K}</b></p>
+   <div class="snames">${names.map((n, i) => `<div class="srow"><button type="button" class="sname" data-p="${i}"><span>${esc(n)}</span><span class="scount" id="o${i}"></span></button><button type="button" class="sminus" data-m="${i}" aria-label="Tirar uma ficha de ${esc(n)}">−</button></div>`).join("")}</div>
+   <label for="bWish">Quer pedir algum presente? (opcional)</label>
+   <textarea id="bWish" maxlength="140" placeholder="Ex.: um livro, chinelo, chocolate"></textarea>
+   <p class="err" id="bErr" role="alert"></p>
+   <button class="go sbig" id="seal" type="button">Pronto, terminei</button>
+   ${onCancel ? `<button id="bCancel" type="button" style="margin-top:10px;width:100%">Cancelar</button>` : ""}</article>`;
+  const left = () => K - Object.values(b).reduce((s, x) => s + x, 0);
+  const upd = () => { names.forEach((n, i) => { $("o" + i).innerHTML = b[n] ? `${chips(b[n])} <b>${b[n]}</b>` : ""; }); $("left").textContent = left(); };
+  box.querySelector(".snames").addEventListener("click", e => {
+    const el = e.target.closest("button"); if (!el) return; const p = el.dataset.p, m = el.dataset.m; $("bErr").textContent = "";
+    if (p != null) { if (left() > 0) { b[names[p]]++; sTick(); } else $("bErr").textContent = "Suas fichas acabaram. Toque no − para tirar uma de alguém."; }
+    if (m != null && b[names[m]] > 0) { b[names[m]]--; sTick(); }
+    upd();
+  });
+  if (onCancel) $("bCancel").onclick = onCancel;
+  $("seal").onclick = () => {
+    if (inv.dl && Date.now() > inv.dl) { $("bErr").textContent = "O prazo das apostas acabou. Fale com " + (inv.mod || "quem organizou") + "."; return; }
+    const out = {}; names.forEach(n => { if (b[n]) out[n] = b[n]; });
+    onDone({op: inv.op, n: inv.n, b: out, gold: null, blk: null, w: $("bWish").value.trim().slice(0, 140), guess: null, t: Date.now()});
+  };
+  upd();
+}
+function betForm(box, inv, onDone, onCancel) {
+  if (inv.s) return simpleBetForm(box, inv, onDone, onCancel);
+  const names = inv.o || []; const K = inv.k || 10; const o = inv.opts || {};
+  const b = {}; names.forEach(n => b[n] = 0); let gold = null, blk = null;
+  const cd = inv.dl ? `<p class="cd" id="cd"></p>` : "";
+  box.innerHTML = `<article class="folder"><span class="tab">${esc(inv.g || "Cassino do Amigo Secreto")}</span><span class="clip" aria-hidden="true"></span>
+   <div class="top"><div><p class="small tw" style="margin:0">Mesa de apostas de</p><h1 style="color:var(--ink)">Agente ${esc(inv.n)}</h1></div><span class="stamp">Secreto</span></div>
+   ${cd}
+   <p>Distribua suas fichas em quem você quer tirar. Pode pôr tudo numa pessoa ou espalhar. Ninguém vê sua aposta, nem o moderador.</p>
+   <div class="bank"><span>Fichas na mão: <b id="left">${K}</b></span><span class="stack3" id="leftChips"></span></div>
+   <ul class="bets">${names.map((n, i) => `<li><div><div class="nm">${esc(n)}</div><div class="stack3" id="c${i}"></div><div class="pct" id="w${i}"></div></div>
+     <div class="step"><button type="button" data-m="${i}" aria-label="Tirar ficha de ${esc(n)}">−</button><output id="o${i}">0</output><button type="button" data-p="${i}" aria-label="Pôr ficha em ${esc(n)}">+</button></div></li>`).join("")}</ul>
+   ${o.gold || o.block ? `<div class="special">
+     ${o.gold ? `<div><label for="bGold">${chip("goldc")} Ficha dourada (vale 3)</label><select id="bGold"><option value="">Não usar</option>${names.map(n => `<option>${esc(n)}</option>`).join("")}</select></div>` : ""}
+     ${o.block ? `<div><label for="bBlk">${chip("blkc")} Ficha de bloqueio</label><select id="bBlk"><option value="">Não usar</option>${names.map(n => `<option>${esc(n)}</option>`).join("")}</select></div>` : ""}
+   </div>` : ""}
+   <label for="bWish">Sua lista de desejos</label>
+   <textarea id="bWish" maxlength="140" placeholder="Só quem tirar você vai ler isto. Ex.: livro de suspense, caneca, chocolate amargo"></textarea>
+   <label for="bGuess">Palpite secreto: quem vai tirar você?</label>
+   <select id="bGuess"><option value="">Sem palpite</option>${names.map(n => `<option>${esc(n)}</option>`).join("")}</select>
+   <p class="err" id="bErr" role="alert"></p>
+   <div class="actions"><button class="go" id="seal" type="button">Lacrar minha aposta</button>${onCancel ? `<button id="bCancel" type="button">Cancelar</button>` : ""}</div></article>`;
+  const left = () => K - Object.values(b).reduce((s, x) => s + x, 0);
+  const upd = () => {
+    const w = names.map(n => blk === n ? 0.25 : 1 + b[n] + (gold === n ? 3 : 0)); const tot = w.reduce((s, x) => s + x, 0);
+    names.forEach((n, i) => { $("o" + i).textContent = b[n]; $("c" + i).innerHTML = chips(b[n]) + (gold === n ? chip("goldc") : "") + (blk === n ? chip("blkc") : "");
+      $("w" + i).textContent = `Peso da sua aposta: ${Math.round(100 * w[i] / tot)}%${blk === n ? " (bloqueado)" : ""}`; });
+    $("left").textContent = left(); $("leftChips").innerHTML = chips(left());
+  };
+  box.querySelector(".bets").addEventListener("click", e => {
+    const p = e.target.dataset.p, m = e.target.dataset.m;
+    if (p != null && left() > 0) { if (blk === names[p]) { $("bErr").textContent = `${names[p]} está bloqueado. Tire o bloqueio para apostar nele.`; return; } b[names[p]]++; sTick(); }
+    if (m != null && b[names[m]] > 0) { b[names[m]]--; sTick(); }
+    $("bErr").textContent = ""; upd();
+  });
+  if ($("bGold")) $("bGold").onchange = e => { gold = e.target.value || null; if (gold && gold === blk) { blk = null; $("bBlk").value = ""; } sTick(); upd(); };
+  if ($("bBlk")) $("bBlk").onchange = e => { blk = e.target.value || null; $("bErr").textContent = "";
+    if (blk && (b[blk] || gold === blk)) { $("bErr").textContent = `Você tinha apostado em ${blk}. As fichas dele voltaram para a sua mão.`; b[blk] = 0; if (gold === blk) { gold = null; $("bGold").value = ""; } } sTick(); upd(); };
+  if (onCancel) $("bCancel").onclick = onCancel;
+  let timer = null;
+  const tickCd = () => { if (!inv.dl) return; const ms = inv.dl - Date.now();
+    if (!document.body.contains($("cd"))) { clearInterval(timer); return; }
+    if (ms <= 0) { $("cd").textContent = "As apostas fecharam. Peça um convite novo ao moderador."; $("seal").disabled = true; clearInterval(timer); return; }
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+    $("cd").textContent = `Apostas fecham em ${d ? d + "d " : ""}${h}h ${String(m).padStart(2, "0")}min ${String(s).padStart(2, "0")}s`; };
+  if (inv.dl) { tickCd(); timer = setInterval(tickCd, 1000); }
+  $("seal").onclick = () => {
+    if (inv.dl && Date.now() > inv.dl) return;
+    const out = {}; names.forEach(n => { if (b[n]) out[n] = b[n]; });
+    const guess = $("bGuess").value || null;
+    if (left() > 0 && !$("seal").dataset.sure) { $("bErr").textContent = `Você ainda tem ${plural(left(), "ficha", "fichas")} na mão. Toque de novo para lacrar assim mesmo.`; $("seal").dataset.sure = "1"; return; }
+    clearInterval(timer);
+    onDone({op: inv.op, n: inv.n, b: out, gold, blk, w: $("bWish").value.trim().slice(0, 140), guess, t: Date.now()});
+  };
+  upd();
+}
+
+/* --- etapa 3: cassino --- */
+$("draw").addEventListener("click", async () => {
+  $("err2").textContent = "";
+  const N = ST.op.people.map(p => p.n);
+  if (N.length < 3) { $("err2").textContent = "Precisa de pelo menos 3 agentes."; return; }
+  if (!feasible()) { $("err2").textContent = "Com esses bloqueios não existe sorteio possível. Volte e tire algum bloqueio."; return; }
+  const probs = betProblems(); const missing = N.filter(n => !BETS[n]);
+  if (probs.length || missing.length) {
+    const ok = await ask(`<h2>Ativar mesmo assim?</h2>${missing.length ? `<p>Ainda não apostaram: <b>${esc(missing.join(", "))}</b>. Essas pessoas entram com chance igual para todos.</p>` : ""}${probs.length ? `<p>Estas apostas não valem mais, porque o grupo mudou depois delas, e vão ser ignoradas: ${esc(probs.join("; "))}</p>` : ""}`, "Ativar o cassino", "Esperar");
+    if (!ok) return;
+  }
+  $("draw").disabled = true; $("draw").textContent = "Embaralhando...";
+  try {
+    ST.drawNo = (ST.drawNo || 0) + 1;
+    const s = await sealDraw(ST.op, ST.id, ST.drawNo, BETS);
+    if (!s) throw new Error("sem sorteio possível");
+    const R = s.R; const Nn = namesOf(R.op);
+    const links = Nn.map((g, i) => {
+      const t = R.result[g]; const bt = R.bets[g]; const tb = BETS[t] || {};
+      const f = bt ? ((bt.b || {})[t] || 0) : 0; const spent = bt ? Object.values(bt.b || {}).reduce((a, x) => a + x, 0) : 0;
+      const top = bt ? Math.max(0, ...Object.values(bt.b || {})) : 0;
+      const body = {op: ST.id, no: ST.drawNo, g: ST.op.g, v: ST.op.v, d: ST.op.d, o: ST.op.note, n: g, c: R.codenames[g], t,
+        p: (ST.op.people.find(p => p.n === t) || {}).p || "", w: (tb.w || "").slice(0, 140), f, gd: !!bt && bt.gold === t, bk: !!bt && bt.blk === t,
+        my: R.mystery[g] === t, pr: R.probs[g], bet: !!bt, jp: !!bt && ((f > 0 && f === top) || bt.gold === t), all: !!bt && f > 0 && f === spent,
+        names: allowedFor(R.op, g), seal: s.seal, th: s.th, N: Nn.length, s: ST.op.simple ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)};
+      return { n: g, full: encode("missao", {...body, sh: s.shares[i]}), lite: encode("missao", body) };
+    });
+    // auditoria fase 1: confere tudo agora, sem mostrar quem tirou quem
+    const v1 = await verifyRecord(R, s.seal);
+    const pre = v1.checks.map(c => ({t: c.t, pass: c.pass}));
+    let vaultOk = false; try { vaultOk = same(await openVault(s.vault, s.shares.slice(-s.th)), R); } catch (e) {}
+    pre.push({t: `O cofre abre com ${s.th} chaves dos dossiês (a maioria do grupo)`, pass: vaultOk});
+    let fewFail = s.th < 2; if (!fewFail) { try { await openVault(s.vault, s.shares.slice(0, s.th - 1)); } catch (e) { fewFail = true; } }
+    pre.push({t: `O cofre não abre com menos de ${s.th} chaves`, pass: fewFail});
+    const dz = links.map(l => decode("missao", l.full));
+    pre.push({t: "Cada dossiê abre e aponta para o alvo registrado no cofre", pass: dz.every((x, i) => x && x.n === Nn[i] && x.t === R.result[Nn[i]] && x.seal === s.seal && x.no === ST.drawNo)});
+    pre.push({t: "Cada dossiê tem uma chave de auditoria diferente", pass: new Set(dz.map(x => x && x.sh)).size === Nn.length});
+    FULL = links.map(l => l.full);
+    ST.draw = { no: ST.drawNo, at: R.at, seal: s.seal, th: s.th, n: Nn.length, vault: s.vault, pre, links: links.map(l => ({n: l.n, code: l.lite, opened: false})) };
+    ST.keys = {}; ST.audit = null;
+    save(); sWin(false); renderAll(); $("results").scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (err) { $("err2").textContent = "Algo deu errado no sorteio: " + err.message + ". Nada foi sorteado; tente de novo."; ST.drawNo = Math.max(0, ST.drawNo - 1); }
+  $("draw").disabled = false; $("draw").textContent = "Ativar o cassino";
+});
+function renderDraw() {
+  const D = ST.draw; $("results").classList.toggle("hide", !D); $("audit").classList.toggle("hide", !D); if (!D) return;
+  $("sealInfo").innerHTML = `Sorteio nº ${D.no}, feito em ${esc(fmtDate(D.at))}. Selo da auditoria: <b class="tw">${esc(D.seal)}</b>. Esse selo aparece no dossiê de todo mundo.`;
+  $("resendWarn").classList.toggle("hide", !!FULL);
+  const pre = D.pre || []; const okAll = pre.length && pre.every(c => c.pass);
+  $("pre").innerHTML = pre.length ? `<h2 style="margin-top:6px">${okAll ? "Auditoria fase 1: sorteio aprovado" : "Auditoria fase 1: problema encontrado"}</h2>
+    <p class="small">Conferido na hora do sorteio, sem mostrar quem tirou quem. A fase 2, com o placar, abre depois da troca de presentes.</p>
+    ${okAll ? "" : `<p class="warn">Algo não bateu. Refaça o sorteio antes de mandar os links.</p>`}
+    <ul class="audit">${pre.map(c => `<li><span class="${c.pass ? "pass" : "fail"}">${c.pass ? "Confere" : "Falhou"}</span><span>${esc(c.t)}</span></li>`).join("")}</ul>` : "";
+  $("resList").innerHTML = D.links.map((x, i) => {
+    const link = linkFor(FULL ? FULL[i] : x.code);
+    const msg = ST.op.simple ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
+    return `<li class="${x.opened ? "done" : ""}"><div><div class="who">${esc(x.n)}</div><div class="cn">${x.opened ? "Dossiê aberto neste celular" : "Dossiê lacrado"}</div></div>
+     <div class="b">${x.opened ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
+     <button type="button" data-copy="${i}">Copiar link</button><button type="button" data-open="${i}">Passar o celular</button>`}</div></li>`;
+  }).join("");
+}
+$("resList").addEventListener("click", e => {
+  const c = e.target.dataset.copy, o = e.target.dataset.open; const D = ST.draw;
+  if (c != null) copyText(e.target, linkFor(FULL ? FULL[c] : D.links[c].code), "Copiar link");
+  if (o != null) { const i = +o; const x = D.links[i];
+    handoff(x.n, "seu dossiê", () => dossier($("ovBox"), decode("missao", FULL ? FULL[i] : x.code), () => { x.opened = true; x.code = ""; if (FULL) FULL[i] = ""; save(); closeOv(); renderDraw(); })); }
+});
+$("redo").addEventListener("click", async () => {
+  if (!(await ask(`<h2>Refazer o sorteio?</h2><p>Os links que você já mandou deixam de valer. Avise o grupo para abrir só os links do sorteio nº ${(ST.drawNo || 0) + 1}. O dossiê mostra o número do sorteio.</p>`, "Refazer", "Manter"))) return;
+  ST.draw = null; ST.keys = {}; ST.audit = null; FULL = null; renderAll(); $("betting").scrollIntoView({behavior: "smooth"});
+});
+
+/* passar o celular */
+function handoff(name, what, open) {
+  $("ovBox").innerHTML = `<div class="folder ask"><span class="tab">Identificação</span>
+    <h2>Passe o celular para ${esc(name)}</h2><span class="stamp">Só ${esc(name)}</span>
+    <p>Se você é ${esc(name)}, pode abrir ${esc(what)}. Se não é, não olhe.</p>
+    <div class="actions" style="justify-content:center"><button class="go" id="iam" type="button">Sou ${esc(name)}, abrir</button><button id="nope" type="button">Voltar</button></div></div>`;
+  $("ov").classList.remove("hide"); $("nope").onclick = closeOv; $("iam").onclick = open;
+}
+
+/* dossiê com roleta */
+function dossier(box, m, onClose) {
+  if (!m || !m.t) { box.innerHTML = `<div class="folder"><h2>Dossiê ilegível</h2><p>Esse link chegou incompleto. Peça para quem organizou mandar de novo.</p>${onClose ? `<button id="close" type="button">Fechar</button>` : ""}</div>`; if (onClose) $("close").onclick = onClose; return; }
+  const key = m.sh ? encode("chave", {op: m.op, no: m.no, sh: m.sh, seal: m.seal}) : "";
+  const facts = [];
+  if (m.bet) facts.push(m.f ? `Você apostou ${plural(m.f, "ficha", "fichas")} nesse alvo.` : "Você não apostou nenhuma ficha nesse alvo. O destino quis assim.");
+  if (m.gd) facts.push("Sua ficha dourada estava nele.");
+  if (m.bk) facts.push("Você tinha bloqueado essa pessoa. Azar de cassino!");
+  if (m.my) facts.push("A sua ficha misteriosa caiu justamente nele.");
+  if (typeof m.pr === "number") facts.push(`Sua chance de tirar essa pessoa era de ${pct(m.pr)}.`);
+  box.innerHTML = `<article class="folder${m.s ? " simple" : ""}"><span class="tab">${esc(m.g || "Cassino do Amigo Secreto")}</span><span class="clip" aria-hidden="true"></span>
+   <div class="top"><div><p class="small tw" style="margin:0">Para os olhos de</p><h1 style="color:var(--ink)">Agente ${esc(m.n)}</h1>
+   <p class="tw" style="margin:0">Codinome: <b>${esc(m.c)}</b></p></div><span class="stamp">Ultrassecreto</span></div>
+   <p>Sua missão, caso aceite: descobrir um presente perfeito para o alvo que a roleta vai sortear, sem que ninguém desconfie.</p>
+   <div class="reelwrap"><div class="reel" aria-live="polite"><div class="strip" id="strip"><div class="it">?</div></div></div><span class="bigstamp" id="stampX">${m.jp ? "Jackpot" : "Missão aceita"}</span></div>
+   <button class="go lever${m.s ? " sbig" : ""}" id="lever" type="button">${m.s ? "Toque aqui para descobrir" : "Puxar a alavanca"}</button>
+   <div id="after" class="hide">
+    <div class="facts">${facts.map(f => `<p class="tw">${esc(f)}</p>`).join("")}</div>
+    ${m.w ? `<p class="tw" style="margin:14px 0 4px">Lista de desejos do alvo</p><div class="clues"><p>${esc(m.w)}</p></div>` : ""}
+    ${m.p ? `<p class="tw" style="margin:14px 0 4px">Pistas do moderador</p><div class="clues"><p>${esc(m.p)}</p></div>` : ""}
+    <dl class="meta">${m.v ? `<dt>Orçamento</dt><dd>${esc(m.v)}</dd>` : ""}${m.d ? `<dt>Entrega</dt><dd>${esc(m.d)}</dd>` : ""}${m.o ? `<dt>Recado</dt><dd>${esc(m.o)}</dd>` : ""}<dt>Sorteio</dt><dd>nº ${esc(m.no)} · selo <span class="tw">${esc(m.seal)}</span></dd></dl>
+    ${key && m.s ? `<hr class="sep"><p><b>Depois da troca de presentes</b>, toque no botão abaixo para mandar sua chave da conferência para ${esc(m.mod || "quem organizou")}.</p>
+      <a class="btn wa sbig" href="${esc(wa("Minha chave do amigo secreto (" + m.n + "): " + key, m.wp))}" target="_blank" rel="noopener">Mandar minha chave (só depois da troca)</a>` :
+    key ? `<hr class="sep"><h2>Chave da auditoria</h2><p class="small">Guarde e só mande ao moderador <b>depois da troca de presentes</b>. Com ${esc(m.th)} de ${esc(m.N)} chaves o cofre abre e mostra o placar.</p>
+      <div class="code">${esc(key)}</div>
+      <div class="actions"><button type="button" id="kCopy">Copiar chave</button><a class="btn wa" href="${esc(wa("Minha chave da auditoria (" + (m.g || "amigo secreto") + "): " + key, m.wp))}" target="_blank" rel="noopener">Guardar no WhatsApp</a></div>`
+      : `<p class="small">Este link foi reenviado sem a chave da auditoria. Se você tem o link original, use a chave de lá.</p>`}
+    ${onClose ? `<div class="actions"><button class="go" id="close" type="button">Fechar e passar adiante</button></div>` : ""}
+   </div></article>`;
+  if (key && $("kCopy")) $("kCopy").onclick = e => copyText(e.target, key, "Copiar chave");
+  $("lever").onclick = () => {
+    $("lever").disabled = true; $("lever").textContent = "Girando...";
+    const pool = (m.names && m.names.length ? m.names : [m.t]).filter(Boolean);
+    const seq = []; for (let i = 0; i < 34; i++) seq.push(pool[Math.floor(Math.random() * pool.length)]); seq.push(m.t);
+    const strip = $("strip"); strip.innerHTML = seq.map(n => `<div class="it">${esc(n)}</div>`).join("");
+    const H = strip.firstElementChild.offsetHeight || 88; const end = (seq.length - 1) * H;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; const dur = reduce ? 0 : 4200; const t0 = performance.now(); let lastI = -1;
+    const finish = () => {
+      strip.style.transform = `translateY(${-end}px)`; $("lever").classList.add("hide");
+      $("stampX").parentElement.classList.add("hit"); $("after").classList.remove("hide");
+      if (m.jp) { sWin(true); confetti(); } else sWin(false);
+      if (onClose) $("close").onclick = onClose;
+    };
+    if (!dur) { finish(); return; }
+    const step = now => { const k = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - k, 4); const y = e * end;
+      strip.style.transform = `translateY(${-y}px)`; const ci = Math.floor(y / H + 0.5); if (ci !== lastI) { lastI = ci; sTick(); }
+      if (k < 1) requestAnimationFrame(step); else finish(); };
+    requestAnimationFrame(step);
+  };
+}
+
+/* --- etapa 4: auditoria --- */
+function renderAudit() {
+  const D = ST.draw; if (!D) return;
+  const have = Object.keys(ST.keys || {}).length;
+  $("thNeed").textContent = D.th; $("keyNeed").textContent = D.th; $("keyCount").textContent = have;
+  $("openAudit").disabled = have < D.th || !!ST.audit;
+  if (ST.audit) showAudit(ST.audit);
+}
+$("regKeys").addEventListener("click", () => {
+  const D = ST.draw; const txt = $("keys").value; const msgs = []; let ok = 0;
+  const items = [...findCodes("chave", txt).map(c => decode("chave", c)), ...findCodes("missao", txt).map(c => decode("missao", c))];
+  items.forEach(k => {
+    if (!k) { msgs.push("Uma chave veio cortada."); return; }
+    if (k.op !== ST.id || k.no !== D.no || k.seal !== D.seal) { msgs.push(`Uma chave é de ${k.no !== D.no ? "outro sorteio (nº " + k.no + ")" : "outra operação"}.`); return; }
+    if (!k.sh) { msgs.push("Um link reenviado não tem chave."); return; }
+    let x; try { x = fromB62(k.sh)[0]; } catch (e) { msgs.push("Uma chave está corrompida."); return; }
+    if (!ST.keys[x]) ok++; ST.keys[x] = k.sh;
+  });
+  if (!items.length) msgs.push("Não achei nenhuma chave. Elas começam com chave- (o link do dossiê também serve).");
+  if (ok) $("keys").value = "";
+  $("keyMsg").innerHTML = (ok ? `<b>${plural(ok, "chave nova registrada", "chaves novas registradas")}.</b> ` : "") + msgs.map(esc).join("<br>");
+  save(); renderAudit();
+});
+$("openAudit").addEventListener("click", async () => {
+  const D = ST.draw; $("openAudit").disabled = true;
+  try {
+    const R = await openVault(D.vault, Object.values(ST.keys).slice(0, Math.max(D.th, Object.keys(ST.keys).length)));
+    const v = await verifyRecord(R, D.seal);
+    ST.audit = { R, checks: v.checks }; save(); sWin(true); renderAll();
+  } catch (e) { $("keyMsg").textContent = "O cofre não abriu com essas chaves. Confira se todas são deste sorteio."; $("openAudit").disabled = false; }
+});
+function showAudit(A) {
+  const R = A.R, N = namesOf(R.op); const allOk = A.checks.every(c => c.pass);
+  const d = runDraw(R.op, R.bets, R.seed); const P = d.P;
+  const giverOf = {}; N.forEach(g => giverOf[R.result[g]] = g);
+  const chipsOn = (g, r) => { const b = R.bets[g]; return b ? ((b.b || {})[r] || 0) + (b.gold === r ? 3 : 0) : 0; };
+  const rows = N.map((g, i) => { const t = R.result[g]; const b = R.bets[g];
+    return { g, t, c: R.codenames[g], f: chipsOn(g, t), p: P[i][N.indexOf(t)], bet: !!b, top: b ? Math.max(0, ...N.map(r => chipsOn(g, r))) : 0,
+      guessOk: !!(R.bets[t] && R.bets[t].guess === g), guessBy: R.bets[g] && R.bets[g].guess, myst: R.mystery[g], mHit: R.mystery[g] === t }; });
+  const recv = N.map(r => ({r, s: N.reduce((a, g) => a + chipsOn(g, r), 0), k: N.filter(g => chipsOn(g, r) > 0).length})).sort((a, b) => b.s - a.s);
+  const bettors = rows.filter(x => x.bet); const unlucky = bettors.slice().sort((a, b) => a.p - b.p)[0];
+  const jack = rows.filter(x => x.bet && x.f > 0 && x.f === x.top); const det = N.filter(x => R.bets[x] && R.bets[x].guess === giverOf[x]);
+  const aw = [];
+  if (recv[0] && recv[0].s > 0) aw.push(["Mais disputado", `${recv[0].r}, com ${plural(recv[0].s, "ficha", "fichas")} de ${plural(recv[0].k, "investidor", "investidores")}.`]);
+  if (jack.length) aw.push(["Jackpot", jack.map(x => `${x.g} tirou ${x.t}, sua maior aposta`).join("; ") + "."]);
+  if (unlucky) aw.push(["Azarado do ano", `${unlucky.g}: tinha só ${pct(unlucky.p)} de chance de tirar ${unlucky.t}. Ganha 3 fichas de vingança no ano que vem.`]);
+  aw.push(["Detetive", det.length ? det.map(x => `palpite certeiro de ${x}: foi ${giverOf[x]} quem tirou`).join("; ") + "." : "Ninguém acertou o palpite de quem ia tirar quem."]);
+  const mh = rows.filter(x => x.mHit); if (R.op.opts.mystery) aw.push(["Ficha misteriosa", mh.length ? mh.map(x => `${x.g} tirou ${x.t}, justo onde caiu a ficha misteriosa`).join("; ") + "." : "Nenhuma ficha misteriosa acertou o alvo."]);
+  const report = [`Auditoria do sorteio nº ${R.op.no} (${ST.op.g || "amigo secreto"}), selo ${ST.draw.seal}`, ...A.checks.map(c => `${c.pass ? "OK" : "FALHOU"}: ${c.t}${c.extra ? " (" + c.extra + ")" : ""}`), "", ...rows.map(x => `${x.g} (${x.c}) tirou ${x.t}: ${x.f} fichas, chance ${pct(x.p)}`), "", ...aw.map(a => `${a[0]}: ${a[1]}`), "", `Semente: ${R.seed}`].join("\n");
+  $("auditOut").innerHTML = `<hr class="sep"><h2>${allOk ? "Auditoria fase 2: sorteio aprovado" : "Auditoria fase 2: problemas encontrados"}</h2>
+   <ul class="audit">${A.checks.map(c => `<li><span class="${c.pass ? "pass" : "fail"}">${c.pass ? "Confere" : "Falhou"}</span><span>${esc(c.t)}${c.extra ? `<br><span class="small">${esc(c.extra)}</span>` : ""}</span></li>`).join("")}</ul>
+   <p class="small">${R.exact ? "As chances foram calculadas de forma exata." : "Com mais de 10 agentes, as chances são estimadas por simulação (variam menos de 1 ponto)."} Semente do sorteio: <span class="tw" style="overflow-wrap:anywhere">${esc(R.seed)}</span>.</p>
+   <hr class="sep"><h2>Placar do cassino</h2>
+   <div class="awards">${aw.map(a => `<div class="aw"><b>${esc(a[0])}</b>${esc(a[1])}</div>`).join("")}</div>
+   <div class="scroll"><table class="tbl stack"><thead><tr><th>Agente</th><th>Codinome</th><th>Tirou</th><th class="r">Fichas nele</th><th class="r">Chance</th><th>Palpite</th></tr></thead>
+   <tbody>${rows.map(x => `<tr><td data-l="Agente"><b>${esc(x.g)}</b></td><td data-l="Codinome">${esc(x.c)}</td><td data-l="Tirou">${esc(x.t)}</td><td class="r" data-l="Fichas nele">${x.bet ? x.f : "não apostou"}</td><td class="r" data-l="Chance">${pct(x.p)}</td><td data-l="Palpite">${x.guessBy ? esc(x.guessBy) + (x.guessBy === giverOf[x.g] ? " (acertou)" : "") : "sem palpite"}</td></tr>`).join("")}</tbody></table></div>
+   <h2 style="margin-top:20px">Quem investiu em quem</h2>
+   <div class="scroll"><table class="tbl stack"><thead><tr><th>Alvo</th><th>Investidores</th><th class="r">Total</th></tr></thead>
+   <tbody>${recv.map(x => `<tr><td data-l="Alvo"><b>${esc(x.r)}</b></td><td data-l="Investidores">${esc(N.filter(g => chipsOn(g, x.r)).map(g => `${g} (${chipsOn(g, x.r)})`).join(", ") || "ninguém")}</td><td class="r" data-l="Total">${x.s}</td></tr>`).join("")}</tbody></table></div>
+   <div class="actions"><button type="button" id="repCopy">Copiar relatório</button>${unlucky ? `<button class="go" type="button" id="nextOp">Preparar a próxima operação</button>` : ""}</div>`;
+  $("repCopy").onclick = e => copyText(e.target, report, "Copiar relatório");
+  if (unlucky) $("nextOp").onclick = async () => {
+    if (!(await ask(`<h2>Preparar a próxima operação?</h2><p>Mantém o grupo e os bloqueios, zera apostas e sorteio, e dá 3 fichas de vingança para ${esc(unlucky.g)}. O placar atual some deste aparelho, então copie o relatório antes.</p>`, "Preparar"))) return;
+    ST.op.people.forEach(p => p.extra = p.n === unlucky.g ? 3 : 0);
+    ST.id = newId(); ST.drawNo = 0; ST.draw = null; ST.keys = {}; ST.audit = null; BETS = {}; FULL = null; $("betting").classList.add("hide");
+    renderAll(); $("setup").scrollIntoView({behavior: "smooth"});
+  };
+}
+
+/* backup */
+$("bkCopy").addEventListener("click", e => { save(); copyText(e.target, encode("backup", {...ST, audit: null}), "Copiar backup"); });
+$("bkLoad").addEventListener("click", async () => {
+  const d = decode("backup", $("bkIn").value);
+  if (!d || d.v !== 2 || !d.op) { $("bkMsg").textContent = "Esse código de backup não é válido."; return; }
+  if (!(await ask("<h2>Restaurar o backup?</h2><p>Substitui tudo o que está neste aparelho.</p>", "Restaurar"))) return;
+  ST = d; BETS = decode("cofre", ST.bets || "") || {}; FULL = null; $("bkIn").value = ""; $("bkMsg").textContent = "Backup restaurado.";
+  loadFields(); renderAll();
+});
+
+/* aposta à distância */
+function remoteBet(inv) {
+  betForm($("soloBox"), inv, b => {
+    const code = encode("resp", b); sCoin();
+    const here = ST && ST.id === inv.op && !ST.draw && ST.op.people.some(p => p.n === b.n) && !validateBet(sop(), b);
+    if (here) { BETS[b.n] = b; save(); }
+    if (here) {
+      $("soloBox").innerHTML = `<article class="folder"><span class="tab">${esc(inv.g || "Cassino do Amigo Secreto")}</span>
+        <div class="top"><div><h2>Aposta lacrada, agente ${esc(inv.n)}</h2><p>Este é o aparelho do moderador, então a aposta já entrou direto no painel. Não precisa fazer mais nada.</p></div><span class="stamp">Registrada</span></div>
+        <div class="actions"><button class="go" type="button" id="toPanel">Voltar ao painel</button><button type="button" id="again">Refazer aposta</button></div></article>`;
+      $("toPanel").onclick = () => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; } route(""); renderAll(); $("betting").scrollIntoView(); };
+      $("again").onclick = () => remoteBet(inv);
+      return;
+    }
+    if (inv.s) {
+      $("soloBox").innerHTML = `<article class="folder simple"><h1 style="color:var(--ink)">Falta só um toque, ${esc(inv.n)}!</h1>
+        <p>Toque no botão verde. O WhatsApp vai abrir ${inv.wp ? "na conversa com " + esc(inv.mod || "quem organizou") : ""} com a mensagem pronta. Depois é só apertar <b>enviar</b> no WhatsApp.</p>
+        <a class="btn wa sbig" href="${esc(wa("Minha aposta do amigo secreto (" + inv.n + "): " + code, inv.wp))}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a>
+        <button type="button" id="again" style="margin-top:14px;width:100%">Quero mudar minha escolha</button></article>`;
+      $("again").onclick = () => remoteBet(inv);
+      return;
+    }
+    $("soloBox").innerHTML = `<article class="folder"><span class="tab">${esc(inv.g || "Cassino do Amigo Secreto")}</span>
+      <div class="top"><div><h2>Falta um passo, agente ${esc(inv.n)}</h2><p><b>Sua aposta só vale quando o moderador recebe este código.</b> Toque em "Mandar pelo WhatsApp" e envie para quem está organizando. Ele vai embaralhado: ninguém consegue ler suas fichas, seus desejos ou seu palpite.</p></div><span class="stamp">Lacrado</span></div>
+      <div class="code">${esc(code)}</div>
+      <div class="actions"><a class="btn wa" href="${esc(wa("Minha aposta (" + inv.n + "): " + code, inv.wp))}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a><button type="button" id="cp">Copiar código</button><button type="button" id="again">Refazer aposta</button></div></article>`;
+    $("cp").onclick = e => copyText(e.target, code, "Copiar código");
+    $("again").onclick = () => remoteBet(inv);
+  });
+}
+
+/* rotas */
+$("openF").addEventListener("submit", e => { e.preventDefault(); const m = $("openCode").value.match(/(missao|aposta)-[0-9A-Za-z]+/); $("openCode").value = ""; if (m) route(m[0]); });
+function route(force) {
+  const h = typeof force === "string" ? force : location.hash.slice(1);
+  if (force === "") { $("soloBox").innerHTML = ""; }
+  const solo = /^(missao|aposta)-/.test(h);
+  $("org").classList.toggle("hide", solo); $("solo").classList.toggle("hide", !solo);
+  if (!solo) { document.title = "Cassino do Amigo Secreto"; return; }
+  scrollTo(0, 0);
+  const go = () => {
+    if (h.startsWith("missao-")) { document.title = "Dossiê confidencial"; dossier($("soloBox"), decode("missao", h)); }
+    else { document.title = "Mesa de apostas"; const inv = decode("aposta", h); if (inv && inv.n) remoteBet(inv); else dossier($("soloBox"), null); }
+  };
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(go, go) : go();
+}
+function renderAll() { renderSetup(); renderBets(); renderDraw(); renderAudit(); if (!ST.audit) $("auditOut").innerHTML = ""; renderPhase(); save(); }
+loadFields(); renderAll(); route();
+addEventListener("hashchange", () => route());
+
+}
+</script>
+</body>
+</html>
