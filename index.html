@@ -184,12 +184,12 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
    <fieldset id="setupFs">
    <div class="grid">
     <div>
-     <label class="tg" style="background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:12px"><input type="checkbox" id="oSimple"><span><b>Modo simples</b> (para quem tem dificuldade com celular): letras grandes, toca no nome para pôr fichas e um botão que manda tudo pelo WhatsApp direto para você. Desliga as fichas especiais e o palpite.</span></label>
+     <label class="tg" style="background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:12px"><input type="checkbox" id="oSimple"><span><b>Modo simples para todos</b> (para quem tem dificuldade com celular): letras grandes, toca no nome para pôr fichas e um botão que manda tudo pelo WhatsApp direto para você. Também dá para ligar só para algumas pessoas, na lista de agentes.</span></label>
      <div class="row2">
       <div><label for="gMod">Seu nome (moderador)</label><input id="gMod" maxlength="30" placeholder="Ex.: Eduardo"></div>
       <div><label for="gPhone">Seu WhatsApp com DDD</label><input id="gPhone" maxlength="20" inputmode="tel" placeholder="Ex.: 11 91234-5678"></div>
      </div>
-     <p class="small hide" id="simpleNote" style="margin:6px 0 0">Com seu WhatsApp preenchido, o botão verde de cada pessoa já abre a conversa com você.</p>
+     <p class="small hide" id="simpleNote" style="margin:6px 0 0">Com alguém no modo simples, a ficha dourada e a de bloqueio ficam desligadas para todos, para ninguém levar vantagem. A ficha misteriosa continua, porque é automática e igual para todos. Com seu WhatsApp preenchido, o botão verde já abre a conversa com você.</p>
      <label for="gName">Nome da operação</label>
      <input id="gName" maxlength="40" placeholder="Ex.: Natal da família Souza">
      <div class="row2">
@@ -588,6 +588,7 @@ const SAMPLE = () => ({ v: 2, id: newId(), sample: true,
   bets: "", drawNo: 0, draw: null, keys: {}, audit: null });
 let ST; try { ST = JSON.parse(lsGet("cas-v2") || "null"); } catch (e) { ST = null; }
 if (!ST || ST.v !== 2 || !ST.op) ST = SAMPLE();
+if (ST.op.simple) { ST.op.people.forEach(p => p.simple = true); delete ST.op.simple; }
 let BETS = decode("cofre", ST.bets || "") || {};
 let FULL = null; // links com chave da auditoria: só existem na memória desta sessão
 const save = () => { ST.bets = encode("cofre", BETS); lsSet("cas-v2", JSON.stringify(ST)); };
@@ -607,17 +608,23 @@ function loadFields() {
   fields.forEach(([id, k]) => $(id).value = ST.op[k] || "");
   $("gK").value = ST.op.k || 10;
   $("oGold").checked = !!ST.op.opts.gold; $("oBlock").checked = !!ST.op.opts.block; $("oMyst").checked = !!ST.op.opts.mystery;
-  $("oSimple").checked = !!ST.op.simple; syncSimple();
+  if (ST.op.simple) { ST.op.people.forEach(p => p.simple = true); delete ST.op.simple; }
+  syncSimple();
 }
 fields.forEach(([id, k]) => $(id).addEventListener("input", e => { ST.op[k] = e.target.value; ST.sample = false; save(); renderBets(); }));
 $("gK").addEventListener("change", e => { const v = Math.min(50, Math.max(1, Math.floor(+e.target.value || 10))); e.target.value = v; ST.op.k = v; save(); renderBets(); });
+const isSimple = n => !!(ST.op.people.find(p => p.n === n) || {}).simple;
+const anySimple = () => ST.op.people.some(p => p.simple);
 function syncSimple() {
-  const s = !!ST.op.simple;
-  ["oGold","oBlock","oMyst"].forEach(id => { $(id).disabled = s || locked(); if (s) $(id).checked = false; });
-  if (s) ST.op.opts = {gold: false, block: false, mystery: false};
+  const s = anySimple(); const all = ST.op.people.length > 0 && ST.op.people.every(p => p.simple);
+  $("oSimple").checked = all; $("oSimple").indeterminate = s && !all;
+  // justiça: com alguém no modo simples, dourada e bloqueio saem para todos; a misteriosa é automática e igual para todos
+  ["oGold","oBlock"].forEach(id => { $(id).disabled = s || locked(); if (s) $(id).checked = false; });
+  $("oMyst").disabled = locked();
+  if (s) { ST.op.opts.gold = false; ST.op.opts.block = false; }
   $("simpleNote").classList.toggle("hide", !s);
 }
-$("oSimple").addEventListener("change", e => { ST.op.simple = e.target.checked; if (!ST.op.simple) { ST.op.opts = {gold: true, block: true, mystery: true}; ["oGold","oBlock","oMyst"].forEach(id => $(id).checked = true); } syncSimple(); save(); renderBets(); });
+$("oSimple").addEventListener("change", e => { const v = e.target.checked; ST.op.people.forEach(p => p.simple = v); if (!v) { ST.op.opts.gold = true; ST.op.opts.block = true; $("oGold").checked = true; $("oBlock").checked = true; } renderAll(); });
 [["oGold","gold"],["oBlock","block"],["oMyst","mystery"]].forEach(([id, k]) => $(id).addEventListener("change", e => { ST.op.opts[k] = e.target.checked; save(); renderBets(); }));
 
 function renderSetup() {
@@ -629,16 +636,19 @@ function renderSetup() {
   $("toBets").classList.toggle("hide", locked()); $("clear").classList.toggle("hide", locked());
   $("agents").innerHTML = P.map((p, i) => `<li class="agent"><span class="num">${i + 1}</span>
     <div><div class="nm">${esc(p.n)}</div><input data-i="${i}" data-f="p" maxlength="70" value="${esc(p.p)}" placeholder="Pistas ou desejos" aria-label="Pistas sobre ${esc(p.n)}">
-    <div class="xr"><label for="ex${i}" style="margin:0;font-weight:400">Fichas extras</label><input class="ex" id="ex${i}" data-i="${i}" data-f="extra" type="number" min="0" max="20" value="${p.extra || 0}"></div></div>
+    <div class="xr"><label for="ex${i}" style="margin:0;font-weight:400">Fichas extras</label><input class="ex" id="ex${i}" data-i="${i}" data-f="extra" type="number" min="0" max="20" value="${p.extra || 0}">
+    <label class="tg" style="margin-left:10px;font-size:13px"><input type="checkbox" data-i="${i}" data-f="simple" ${p.simple ? "checked" : ""}><span>Modo simples</span></label></div></div>
     <button class="x" data-del="${i}" type="button" aria-label="Remover ${esc(p.n)}">×</button></li>`).join("") || `<li class="small">Nenhum agente ainda. Adicione abaixo.</li>`;
   const opts = P.map(p => `<option>${esc(p.n)}</option>`).join("");
   $("pA").innerHTML = opts; $("pB").innerHTML = opts; if (P.length > 1) $("pB").selectedIndex = 1;
   ST.op.pairs = ST.op.pairs.filter(([a, b]) => P.some(p => p.n === a) && P.some(p => p.n === b));
+  syncSimple();
   $("pairs").innerHTML = ST.op.pairs.map(([a, b], i) => `<span class="chip">${esc(a)} e ${esc(b)} <button type="button" data-pr="${i}" aria-label="Desbloquear ${esc(a)} e ${esc(b)}">×</button></span>`).join("") || `<span class="small">Nenhuma restrição.</span>`;
   save();
 }
 $("agents").addEventListener("input", e => {
   const i = e.target.dataset.i, f = e.target.dataset.f; if (i == null) return;
+  if (f === "simple") { ST.op.people[i].simple = e.target.checked; if (!anySimple()) { ST.op.opts.gold = true; ST.op.opts.block = true; $("oGold").checked = true; $("oBlock").checked = true; } syncSimple(); save(); renderBets(); return; }
   if (f === "extra") ST.op.people[i].extra = Math.min(20, Math.max(0, Math.floor(+e.target.value || 0)));
   else ST.op.people[i].p = e.target.value;
   ST.sample = false; save(); if (f === "extra") renderBets();
@@ -676,7 +686,7 @@ $("toBets").addEventListener("click", () => {
 });
 
 /* --- etapa 2 --- */
-const inviteFor = n => encode("aposta", {op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: ST.op.simple ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)});
+const inviteFor = n => encode("aposta", {op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: isSimple(n) ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)});
 function betProblems() {
   const s = sop(); const out = [];
   Object.values(BETS).forEach(b => { const m = validateBet(s, b); if (m) out.push(`${b.n}: ${m}`); });
@@ -694,7 +704,7 @@ function renderBets() {
   $("betList").innerHTML = ST.op.people.map((p, i) => {
     const b = BETS[p.n]; const prob = b ? validateBet(s, b) : ""; const late = b && dl && b.t > dl;
     const st = !b ? `<span class="st">Aguardando</span>` : prob ? `<span class="st" style="background:var(--red);color:#fff">Refazer: ${esc(prob)}</span>` : `<span class="st ok">Apostou ${b.t ? "às " + esc(fmtDate(b.t)) : ""}</span>${late ? ` <span class="st">Fora do prazo</span>` : ""}`;
-    const msg = ST.op.simple ? `Oi, ${p.n}! Chegou a hora do amigo secreto${ST.op.g ? " (" + ST.op.g + ")" : ""}. Toque no link abaixo, escolha quem você quer tirar e no final toque no botão verde. ${linkFor(inviteFor(p.n))}`
+    const msg = isSimple(p.n) ? `Oi, ${p.n}! Chegou a hora do amigo secreto${ST.op.g ? " (" + ST.op.g + ")" : ""}. Toque no link abaixo, escolha quem você quer tirar e no final toque no botão verde. ${linkFor(inviteFor(p.n))}`
       : `Agente ${p.n}, a ${ST.op.g || "operação amigo secreto"} começou. Aposte suas fichas em quem você quer tirar e me devolva o código: ${linkFor(inviteFor(p.n))}`;
     return `<li><div><div class="who">${esc(p.n)}</div>${st}</div>
      <div class="b">${locked() ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
@@ -841,7 +851,7 @@ $("draw").addEventListener("click", async () => {
       const body = {op: ST.id, no: ST.drawNo, g: ST.op.g, v: ST.op.v, d: ST.op.d, o: ST.op.note, n: g, c: R.codenames[g], t,
         p: (ST.op.people.find(p => p.n === t) || {}).p || "", w: (tb.w || "").slice(0, 140), f, gd: !!bt && bt.gold === t, bk: !!bt && bt.blk === t,
         my: R.mystery[g] === t, pr: R.probs[g], bet: !!bt, jp: !!bt && ((f > 0 && f === top) || bt.gold === t), all: !!bt && f > 0 && f === spent,
-        names: allowedFor(R.op, g), seal: s.seal, th: s.th, N: Nn.length, s: ST.op.simple ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)};
+        names: allowedFor(R.op, g), seal: s.seal, th: s.th, N: Nn.length, s: isSimple(g) ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)};
       return { n: g, full: encode("missao", {...body, sh: s.shares[i]}), lite: encode("missao", body) };
     });
     // auditoria fase 1: confere tudo agora, sem mostrar quem tirou quem
@@ -872,7 +882,7 @@ function renderDraw() {
     <ul class="audit">${pre.map(c => `<li><span class="${c.pass ? "pass" : "fail"}">${c.pass ? "Confere" : "Falhou"}</span><span>${esc(c.t)}</span></li>`).join("")}</ul>` : "";
   $("resList").innerHTML = D.links.map((x, i) => {
     const link = linkFor(FULL ? FULL[i] : x.code);
-    const msg = ST.op.simple ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
+    const msg = isSimple(x.n) ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
     return `<li class="${x.opened ? "done" : ""}"><div><div class="who">${esc(x.n)}</div><div class="cn">${x.opened ? "Dossiê aberto neste celular" : "Dossiê lacrado"}</div></div>
      <div class="b">${x.opened ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
      <button type="button" data-copy="${i}">Copiar link</button><button type="button" data-open="${i}">Passar o celular</button>`}</div></li>`;
