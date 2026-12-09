@@ -314,9 +314,11 @@ details.more[open]>summary::before{content:"−"}
   <details class="folder more" id="backup" style="margin-top:44px">
    <summary><h2 style="display:inline">Backup do moderador</h2></summary>
    <p class="small">Guarda o grupo, as apostas lacradas e o cofre para continuar em outro aparelho. Não contém nenhuma chave, então não revela o sorteio.</p>
-   <div class="actions"><button id="bkCopy" type="button">Copiar backup</button></div>
+   <div class="actions"><button id="bkFile" type="button">Salvar arquivo de backup</button><button id="bkCopy" type="button">Copiar backup</button></div>
+   <p class="small" id="bkInfo" role="status"></p>
    <label for="bkIn">Restaurar de um backup</label>
-   <div class="add" style="margin-top:0"><input id="bkIn" placeholder="Cole o código backup-"><button id="bkLoad" type="button">Restaurar</button></div>
+   <textarea id="bkIn" rows="3" placeholder="Cole aqui o código inteiro, que começa com backup- e termina com -fim" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+   <div class="actions"><button id="bkLoad" type="button">Restaurar</button><button id="bkOpen" type="button">Abrir arquivo de backup</button><input id="bkPick" type="file" accept=".txt,text/plain" class="hide"></div>
    <p class="small" id="bkMsg" role="status"></p>
   </details>
  </div>
@@ -626,7 +628,7 @@ function ask(html, okLabel, cancelLabel) {
 const closeOv = () => { $("ov").classList.add("hide"); $("ovBox").innerHTML = ""; };
 async function copyText(btn, text, label) {
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copiado"; }
-  catch (e) { await ask(`<h2>Copie manualmente</h2><p class="small">Selecione o texto abaixo e copie.</p><div class="code">${esc(text)}</div>`, "Fechar", null); }
+  catch (e) { const p = ask(`<h2>Copie manualmente</h2><p class="small">O texto abaixo já está todo selecionado. Copie (Ctrl+C, ou toque e segure e escolha Copiar).</p><textarea id="manCopy" readonly rows="5" class="code">${esc(text)}</textarea>`, "Fechar", null); const t = $("manCopy"); if (t) { t.focus(); t.select(); t.setSelectionRange(0, text.length); } await p; }
   setTimeout(() => btn.textContent = label, 1600);
 }
 
@@ -1176,15 +1178,47 @@ function showAudit(A) {
   };
 }
 
-/* backup */
-$("bkCopy").addEventListener("click", e => { save(); copyText(e.target, encode("backup", {...ST, audit: null}), "Copiar backup"); });
-$("bkLoad").addEventListener("click", async () => {
-  const d = decode("backup", $("bkIn").value);
-  if (!d || d.v !== 2 || !d.op) { $("bkMsg").textContent = "Esse código de backup não é válido."; return; }
-  if (!(await ask("<h2>Restaurar o backup?</h2><p>Substitui tudo o que está neste aparelho.</p>", "Restaurar"))) return;
-  ST = d; BETS = decode("cofre", ST.bets || "") || {}; FULL = null; $("bkIn").value = ""; $("bkMsg").textContent = "Backup restaurado.";
-  loadFields(); renderAll();
+/* backup: termina com "-fim" para dar para saber se chegou inteiro */
+function makeBackup() {
+  save(); const code = encode("backup", {...ST, audit: null}) + "-fim";
+  const d = readBackup(code); if (!d.ok) throw new Error("backup não confere");
+  return code;
+}
+function readBackup(text) {
+  const t = String(text || "").replace(/[‐-―−]/g, "-").replace(/[​-‍﻿]/g, "");
+  const at = t.search(/backup-/i);
+  if (at < 0) {
+    if (/\?c=|aposta-|resp-|missao-|\?m=/.test(t)) return {ok: false, why: "Isso é um convite ou uma aposta, não um backup. O backup você pega aqui mesmo, em Salvar arquivo ou Copiar backup, no aparelho onde o grupo está."};
+    if (/chave-|cofre/.test(t)) return {ok: false, why: "Isso é uma chave ou o cofre, não um backup. O backup você pega aqui mesmo, em Salvar arquivo ou Copiar backup."};
+    return {ok: false, why: "Não achei um backup no que foi colado. O backup começa com backup- e termina com -fim."};
+  }
+  const rest = t.slice(at + 7); const m = rest.match(/^[0-9A-Za-z\s]+/); const body = m ? m[0].replace(/\s+/g, "") : "";
+  const ended = /^[0-9A-Za-z\s]+-\s*fim/i.test(rest);
+  const d = decode("backup", "backup-" + body);
+  if (d && d.v === 2 && d.op) return {ok: true, d};
+  if (!ended) return {ok: false, why: `O backup chegou cortado: vieram ${body.length} letras e falta o final (todo backup termina com -fim). Isso acontece quando o WhatsApp mostra "Ler mais" ou quando a seleção não pega tudo. Use Salvar arquivo de backup, ou copie de novo a mensagem inteira.`};
+  return {ok: false, why: "Esse backup foi alterado no caminho e não confere. Pegue um backup novo no aparelho onde o grupo está, de preferência com Salvar arquivo de backup."};
+}
+function bkInfo(code) { $("bkInfo").textContent = `Backup de ${code.length} letras, termina em ...${code.slice(-10)}. Guarde em lugar seguro e, ao colar, confira se termina com -fim.`; }
+$("bkCopy").addEventListener("click", e => { let code; try { code = makeBackup(); } catch (x) { $("bkInfo").textContent = "Não consegui gerar o backup. Recarregue a página e tente de novo."; return; } bkInfo(code); copyText(e.target, code, "Copiar backup"); });
+$("bkFile").addEventListener("click", () => {
+  let code; try { code = makeBackup(); } catch (x) { $("bkInfo").textContent = "Não consegui gerar o backup. Recarregue a página e tente de novo."; return; }
+  const name = "backup-amigo-secreto-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".txt";
+  const blob = new Blob([code + "\n"], {type: "text/plain"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  bkInfo(code); $("bkInfo").textContent += ` Arquivo: ${name} (fica em Downloads, ou em Arquivos no iPhone).`;
 });
+async function doRestore(text) {
+  const r = readBackup(text);
+  if (!r.ok) { $("bkMsg").textContent = r.why; return; }
+  if (!(await ask(`<h2>Restaurar o backup?</h2><p>Grupo: <b>${esc(r.d.op.g || "sem nome")}</b>, ${r.d.op.people.length} agentes.</p><p>Substitui tudo o que está neste aparelho.</p>`, "Restaurar"))) return;
+  ST = r.d; BETS = decode("cofre", ST.bets || "") || {}; FULL = null; $("bkIn").value = ""; save(); $("bkMsg").textContent = "Backup restaurado.";
+  loadFields(); renderAll();
+}
+$("bkLoad").addEventListener("click", () => doRestore($("bkIn").value));
+$("bkOpen").addEventListener("click", () => $("bkPick").click());
+$("bkPick").addEventListener("change", async () => { const f = $("bkPick").files[0]; $("bkPick").value = ""; if (!f) return; let t = ""; try { t = await f.text(); } catch (e) { $("bkMsg").textContent = "Não consegui ler esse arquivo."; return; } doRestore(t); });
 
 /* aposta à distância */
 /* convite com nuvem: o mesmo link serve para apostar, ver o resultado e liberar a chave */
