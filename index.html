@@ -244,6 +244,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
     <span class="stamp">Apostas lacradas</span>
    </div>
    <p class="rule"><b>À distância:</b> mande o convite pelo WhatsApp; a pessoa aposta e te devolve um código, que você cola abaixo. <b>Todos juntos:</b> toque em "Apostar aqui" e passe o celular.</p>
+   <div id="cloudBox" class="rule hide" style="margin-top:10px"><b>Apostas pela nuvem:</b> quem aposta pelo convite aparece aqui sozinho, sem código. <span id="syncMsg"></span> <button type="button" id="syncNow" style="min-height:36px;padding:4px 10px;font-size:13px">Buscar agora</button></div>
    <ul class="res" id="betList" style="margin-top:14px"></ul>
    <h2 style="margin-top:22px">Recebeu códigos? Cole aqui</h2>
    <p class="small" style="margin:0 0 4px">Quem aposta pelo convite te devolve uma mensagem com um código que começa com <b class="tw">resp-</b>. Cole a mensagem inteira aqui (pode ser várias de uma vez) e toque em Registrar. Só assim a aposta aparece como feita. Se você apostou neste mesmo celular, ela entra sozinha.</p>
@@ -268,6 +269,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
    </div>
    <p class="warn hide" id="resendWarn">Esta página foi recarregada depois do sorteio. Os links reenviados daqui abrem o dossiê, mas sem a chave da auditoria. Quem já recebeu o link original continua com a chave.</p>
    <p class="rule"><b>À distância:</b> WhatsApp ou Copiar link ao lado de cada nome. <b>Todos juntos:</b> "Passar o celular". Cada resultado está dentro do link da própria pessoa, então não abra o dos outros.</p>
+   <p class="rule hide" id="cloudUp"><span id="upMsg"></span> <button type="button" id="upRetry" class="hide" style="min-height:36px;padding:4px 10px;font-size:13px">Tentar de novo</button></p>
    <div id="pre"></div>
    <ul class="res" id="resList" style="margin-top:14px"></ul>
    <div class="actions"><button id="redo" type="button">Refazer o sorteio</button></div>
@@ -283,7 +285,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
    <p><b id="keyCount">0</b> de <b id="keyNeed">0</b> chaves necessárias.</p>
    <label for="keys">Chaves recebidas</label>
    <textarea id="keys" placeholder="Cole mensagens com chave- ou o próprio link do dossiê"></textarea>
-   <div class="actions" style="margin-top:10px"><button id="regKeys" type="button">Registrar chaves</button><button class="go" id="openAudit" type="button" disabled>Abrir o cofre e auditar</button></div>
+   <div class="actions" style="margin-top:10px"><button id="fetchKeys" type="button" class="hide">Buscar chaves liberadas</button><button id="regKeys" type="button">Registrar chaves</button><button class="go" id="openAudit" type="button" disabled>Abrir o cofre e auditar</button></div>
    <div id="keyMsg" role="status" class="small" style="margin-top:8px"></div>
    <div id="auditOut"></div>
   </section>
@@ -518,6 +520,29 @@ async function verifyRecord(R, seal) {
 /* ===== aplicativo ===== */
 const BASE = (() => { try { const h = location.hostname; if (/^https?:$/.test(location.protocol) && h && !/claude|anthropic|usercontent|localhost/.test(h)) return location.origin + location.pathname; } catch (e) {} return "https://claude.ai/artifact/D2rtMipJHN5ot4ZwaQyj5f"; })();
 const $ = id => document.getElementById(id);
+/* ===== nuvem (Firebase Firestore, via REST): guarda só textos cifrados ===== */
+const FB = { apiKey: "AIzaSyAbsbYtIctQv0Phy0EX5CMz5HAqDNWhc3E", projectId: "amigo-secreto-6c3a4" };
+const fbOn = () => !!(FB.apiKey && FB.projectId);
+const fbUrl = id => FB.projectId === "local-test" ? `http://127.0.0.1:8099/c/${id}` : `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/c/${id}?key=${encodeURIComponent(FB.apiKey)}`;
+async function fbFetch(url, opt) {
+  for (let i = 0; i < 3; i++) {
+    const ac2 = new AbortController(); const tm = setTimeout(() => ac2.abort(), 12000);
+    try { const r = await fetch(url, {...opt, signal: ac2.signal, cache: "no-store"}); clearTimeout(tm); if (r.status >= 500 || r.status === 429) throw new Error("HTTP " + r.status); return r; }
+    catch (e) { clearTimeout(tm); if (i === 2) throw e; await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+}
+async function fbGet(id) {
+  const r = await fbFetch(fbUrl(id)); if (r.status === 404) return null; if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json(); return { x: (j.fields && j.fields.x && j.fields.x.stringValue) || "", t: +((j.fields && j.fields.t && j.fields.t.integerValue) || 0) };
+}
+async function fbPut(id, x) {
+  const r = await fbFetch(fbUrl(id), {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({fields: {x: {stringValue: x}, t: {integerValue: String(Date.now())}}})});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+}
+async function encJ(k62, obj) { const box = await aesSeal(fromB62(k62), JSON.stringify(obj)); return box.iv + "." + box.ct; }
+async function decJ(k62, x) { const [iv, ct] = String(x).split("."); return JSON.parse(await aesOpen(fromB62(k62), {iv, ct})); }
+const newTok = () => toB62(cryptoBytes(20)).slice(0, 26);
+const newKey = () => { const b = cryptoBytes(17); b[0] = 1; return toB62(b.slice(1)); };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const linkFor = code => BASE + "#" + code;
 const phoneOf = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d.length >= 12 ? d : ""; };
@@ -682,22 +707,40 @@ $("toBets").addEventListener("click", () => {
   $("err").textContent = "";
   if (ST.op.people.length < 3) { $("err").textContent = "Precisa de pelo menos 3 agentes para a operação."; return; }
   if (!feasible()) { $("err").textContent = "Com esses bloqueios não existe sorteio possível. Tire algum bloqueio."; return; }
-  $("betting").classList.remove("hide"); renderAll(); $("betting").scrollIntoView({behavior: "smooth", block: "start"});
+  ST.betsOpen = true; $("betting").classList.remove("hide"); renderAll(); $("betting").scrollIntoView({behavior: "smooth", block: "start"}); fbSyncBets(true);
 });
 
 /* --- etapa 2 --- */
-const inviteFor = n => encode("aposta", {op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: isSimple(n) ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp)});
+const inviteFor = n => encode("aposta", {op: ST.id, g: ST.op.g, n, o: allowedFor(ST.op, n), k: chipsFor(sop(), n), dl: dlMs(), opts: ST.op.opts, s: isSimple(n) ? 1 : 0, mod: ST.op.mod || "", wp: phoneOf(ST.op.wp), ...(fbOn() ? {tk: person(n).tk, kk: person(n).kk} : {})});
 function betProblems() {
   const s = sop(); const out = [];
   Object.values(BETS).forEach(b => { const m = validateBet(s, b); if (m) out.push(`${b.n}: ${m}`); });
   return out;
 }
+let syncing = false, lastSync = 0;
+async function fbSyncBets(manual) {
+  if (!fbOn() || syncing || ST.draw || !ST.betsOpen) return;
+  syncing = true; $("syncMsg").textContent = "Buscando apostas...";
+  let got = 0, fail = 0; const s = sop();
+  await Promise.all(ST.op.people.map(async p => {
+    try { const d = await fbGet("b" + p.tk); if (!d) return; const b = await decJ(p.kk, d.x);
+      if (b.op !== ST.id || b.n !== p.n || validateBet(s, b)) return;
+      if (!BETS[p.n] || (BETS[p.n].t || 0) < (b.t || 0)) { BETS[p.n] = b; got++; } }
+    catch (e) { fail++; }
+  }));
+  syncing = false; lastSync = Date.now();
+  $("syncMsg").textContent = fail ? `Não consegui falar com a nuvem (${fail}). Vou tentar de novo sozinho.` : `Atualizado às ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.${got ? " " + plural(got, "aposta nova chegou", "apostas novas chegaram") + "." : ""}`;
+  if (got) sCoin(); renderBets();
+}
+setInterval(() => { if (document.visibilityState === "visible") fbSyncBets(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 5000) fbSyncBets(); });
 function renderBets() {
-  if ($("betting").classList.contains("hide") && !Object.keys(BETS).length && !ST.draw) return;
-  if (Object.keys(BETS).length || ST.draw) $("betting").classList.remove("hide");
+  if (!ST.betsOpen && !Object.keys(BETS).length && !ST.draw) return;
+  $("betting").classList.remove("hide");
   const N = ST.op.people.map(p => p.n);
   Object.keys(BETS).forEach(k => { if (!N.includes(k)) delete BETS[k]; });
   const dl = dlMs();
+  $("cloudBox").classList.toggle("hide", !fbOn() || locked());
   $("betTotal").textContent = N.length; $("betCount").textContent = Object.keys(BETS).length;
   $("dlInfo").textContent = dl ? (Date.now() > dl ? `O prazo terminou em ${fmtDate(dl)}.` : `O prazo vai até ${fmtDate(dl)}.`) : "";
   const s = sop();
@@ -833,6 +876,7 @@ $("draw").addEventListener("click", async () => {
   const N = ST.op.people.map(p => p.n);
   if (N.length < 3) { $("err2").textContent = "Precisa de pelo menos 3 agentes."; return; }
   if (!feasible()) { $("err2").textContent = "Com esses bloqueios não existe sorteio possível. Volte e tire algum bloqueio."; return; }
+  if (fbOn()) { $("draw").textContent = "Buscando últimas apostas..."; await fbSyncBets(true); $("draw").textContent = "Ativar o cassino"; }
   const probs = betProblems(); const missing = N.filter(n => !BETS[n]);
   if (probs.length || missing.length) {
     const ok = await ask(`<h2>Ativar mesmo assim?</h2>${missing.length ? `<p>Ainda não apostaram: <b>${esc(missing.join(", "))}</b>. Essas pessoas entram com chance igual para todos.</p>` : ""}${probs.length ? `<p>Estas apostas não valem mais, porque o grupo mudou depois delas, e vão ser ignoradas: ${esc(probs.join("; "))}</p>` : ""}`, "Ativar o cassino", "Esperar");
@@ -867,22 +911,38 @@ $("draw").addEventListener("click", async () => {
     FULL = links.map(l => l.full);
     ST.draw = { no: ST.drawNo, at: R.at, seal: s.seal, th: s.th, n: Nn.length, vault: s.vault, pre, links: links.map(l => ({n: l.n, code: l.lite, opened: false})) };
     ST.keys = {}; ST.audit = null;
-    save(); sWin(false); renderAll(); $("results").scrollIntoView({behavior: "smooth", block: "start"});
+    if (fbOn()) { ST.draw.pend = {}; for (let i = 0; i < Nn.length; i++) { const p = person(Nn[i]); ST.draw.pend[Nn[i]] = await encJ(p.kk, decode("missao", links[i].full)); } }
+    save(); sWin(false); fbUploadResults(); renderAll(); $("results").scrollIntoView({behavior: "smooth", block: "start"});
   } catch (err) { $("err2").textContent = "Algo deu errado no sorteio: " + err.message + ". Nada foi sorteado; tente de novo."; ST.drawNo = Math.max(0, ST.drawNo - 1); }
   $("draw").disabled = false; $("draw").textContent = "Ativar o cassino";
 });
+let uploading = false;
+async function fbUploadResults() {
+  const D = ST.draw; if (!fbOn() || !D || !D.pend || uploading) return;
+  uploading = true; let fail = 0;
+  const names = Object.keys(D.pend); let done = 0;
+  for (const n of names) {
+    $("upMsg").textContent = `Enviando os resultados para a nuvem: ${done} de ${names.length}...`;
+    try { await fbPut("r" + person(n).tk, D.pend[n]); delete D.pend[n]; done++; save(); } catch (e) { fail++; }
+  }
+  uploading = false;
+  $("upMsg").innerHTML = fail ? `<span class="err">${fail} resultado(s) não subiram. Confira a internet e toque em "Tentar de novo".</span>` : `<b>Resultados na nuvem.</b> Cada pessoa já pode abrir o mesmo link do convite para ver quem tirou.`;
+  $("upRetry").classList.toggle("hide", !fail);
+}
 function renderDraw() {
   const D = ST.draw; $("results").classList.toggle("hide", !D); $("audit").classList.toggle("hide", !D); if (!D) return;
+  $("cloudUp").classList.toggle("hide", !fbOn());
+  $("upRetry").classList.toggle("hide", !(D.pend && Object.keys(D.pend).length) || uploading);
   $("sealInfo").innerHTML = `Sorteio nº ${D.no}, feito em ${esc(fmtDate(D.at))}. Selo da auditoria: <b class="tw">${esc(D.seal)}</b>. Esse selo aparece no dossiê de todo mundo.`;
-  $("resendWarn").classList.toggle("hide", !!FULL);
+  $("resendWarn").classList.toggle("hide", !!FULL || fbOn());
   const pre = D.pre || []; const okAll = pre.length && pre.every(c => c.pass);
   $("pre").innerHTML = pre.length ? `<h2 style="margin-top:6px">${okAll ? "Auditoria fase 1: sorteio aprovado" : "Auditoria fase 1: problema encontrado"}</h2>
     <p class="small">Conferido na hora do sorteio, sem mostrar quem tirou quem. A fase 2, com o placar, abre depois da troca de presentes.</p>
     ${okAll ? "" : `<p class="warn">Algo não bateu. Refaça o sorteio antes de mandar os links.</p>`}
     <ul class="audit">${pre.map(c => `<li><span class="${c.pass ? "pass" : "fail"}">${c.pass ? "Confere" : "Falhou"}</span><span>${esc(c.t)}</span></li>`).join("")}</ul>` : "";
   $("resList").innerHTML = D.links.map((x, i) => {
-    const link = linkFor(FULL ? FULL[i] : x.code);
-    const msg = isSimple(x.n) ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
+    const link = fbOn() ? linkFor(inviteFor(x.n)) : linkFor(FULL ? FULL[i] : x.code);
+    const msg = fbOn() ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Abra o mesmo link de antes para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : isSimple(x.n) ? `Oi, ${x.n}! O sorteio do amigo secreto foi feito. Toque no link para descobrir quem você tirou (não mostre pra ninguém!): ${link}` : `Agente ${x.n}, o cassino da ${ST.op.g || "operação amigo secreto"} foi ativado. Seu dossiê confidencial: ${link}`;
     return `<li class="${x.opened ? "done" : ""}"><div><div class="who">${esc(x.n)}</div><div class="cn">${x.opened ? "Dossiê aberto neste celular" : "Dossiê lacrado"}</div></div>
      <div class="b">${x.opened ? "" : `<a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">WhatsApp</a>
      <button type="button" data-copy="${i}">Copiar link</button><button type="button" data-open="${i}">Passar o celular</button>`}</div></li>`;
@@ -909,7 +969,7 @@ function handoff(name, what, open) {
 }
 
 /* dossiê com roleta */
-function dossier(box, m, onClose) {
+function dossier(box, m, onClose, release) {
   if (!m || !m.t) { box.innerHTML = `<div class="folder"><h2>Dossiê ilegível</h2><p>Esse link chegou incompleto. Peça para quem organizou mandar de novo.</p>${onClose ? `<button id="close" type="button">Fechar</button>` : ""}</div>`; if (onClose) $("close").onclick = onClose; return; }
   const key = m.sh ? encode("chave", {op: m.op, no: m.no, sh: m.sh, seal: m.seal}) : "";
   const facts = [];
@@ -929,7 +989,9 @@ function dossier(box, m, onClose) {
     ${m.w ? `<p class="tw" style="margin:14px 0 4px">Lista de desejos do alvo</p><div class="clues"><p>${esc(m.w)}</p></div>` : ""}
     ${m.p ? `<p class="tw" style="margin:14px 0 4px">Pistas do moderador</p><div class="clues"><p>${esc(m.p)}</p></div>` : ""}
     <dl class="meta">${m.v ? `<dt>Orçamento</dt><dd>${esc(m.v)}</dd>` : ""}${m.d ? `<dt>Entrega</dt><dd>${esc(m.d)}</dd>` : ""}${m.o ? `<dt>Recado</dt><dd>${esc(m.o)}</dd>` : ""}<dt>Sorteio</dt><dd>nº ${esc(m.no)} · selo <span class="tw">${esc(m.seal)}</span></dd></dl>
-    ${key && m.s ? `<hr class="sep"><p><b>Depois da troca de presentes</b>, toque no botão abaixo para mandar sua chave da conferência para ${esc(m.mod || "quem organizou")}.</p>
+    ${key && release ? `<hr class="sep"><p><b>Só depois da troca de presentes:</b> toque no botão abaixo para liberar sua chave da conferência. Ela vai sozinha para ${esc(m.mod || "quem organizou")}.</p>
+      <button class="go sbig" type="button" id="relKey">Já trocamos os presentes: liberar minha chave</button>` :
+    key && m.s ? `<hr class="sep"><p><b>Depois da troca de presentes</b>, toque no botão abaixo para mandar sua chave da conferência para ${esc(m.mod || "quem organizou")}.</p>
       <a class="btn wa sbig" href="${esc(wa("Minha chave do amigo secreto (" + m.n + "): " + key, m.wp))}" target="_blank" rel="noopener">Mandar minha chave (só depois da troca)</a>` :
     key ? `<hr class="sep"><h2>Chave da auditoria</h2><p class="small">Guarde e só mande ao moderador <b>depois da troca de presentes</b>. Com ${esc(m.th)} de ${esc(m.N)} chaves o cofre abre e mostra o placar.</p>
       <div class="code">${esc(key)}</div>
@@ -937,6 +999,7 @@ function dossier(box, m, onClose) {
       : `<p class="small">Este link foi reenviado sem a chave da auditoria. Se você tem o link original, use a chave de lá.</p>`}
     ${onClose ? `<div class="actions"><button class="go" id="close" type="button">Fechar e passar adiante</button></div>` : ""}
    </div></article>`;
+  if ($("relKey")) $("relKey").onclick = e => release(e.target);
   if (key && $("kCopy")) $("kCopy").onclick = e => copyText(e.target, key, "Copiar chave");
   $("lever").onclick = () => {
     $("lever").disabled = true; $("lever").textContent = "Girando...";
@@ -960,9 +1023,21 @@ function dossier(box, m, onClose) {
 }
 
 /* --- etapa 4: auditoria --- */
+async function fbFetchKeys() {
+  const D = ST.draw; if (!fbOn() || !D || ST.audit) return;
+  $("keyMsg").textContent = "Buscando chaves liberadas..."; let ok = 0, fail = 0;
+  await Promise.all(ST.op.people.map(async p => {
+    try { const d = await fbGet("k" + p.tk); if (!d) return; const k = await decJ(p.kk, d.x);
+      if (k.op !== ST.id || k.no !== D.no || k.seal !== D.seal || !k.sh) return;
+      const x = fromB62(k.sh)[0]; if (!ST.keys[x]) ok++; ST.keys[x] = k.sh; } catch (e) { fail++; }
+  }));
+  $("keyMsg").textContent = (fail ? `Não consegui falar com a nuvem (${fail}). ` : "") + (ok ? `${plural(ok, "chave nova chegou", "chaves novas chegaram")}.` : "Nenhuma chave nova por enquanto.");
+  save(); renderAudit();
+}
 function renderAudit() {
   const D = ST.draw; if (!D) return;
   const have = Object.keys(ST.keys || {}).length;
+  $("fetchKeys").classList.toggle("hide", !fbOn() || !!ST.audit);
   $("thNeed").textContent = D.th; $("keyNeed").textContent = D.th; $("keyCount").textContent = have;
   $("openAudit").disabled = have < D.th || !!ST.audit;
   if (ST.audit) showAudit(ST.audit);
@@ -1021,9 +1096,10 @@ function showAudit(A) {
    <div class="actions"><button type="button" id="repCopy">Copiar relatório</button>${unlucky ? `<button class="go" type="button" id="nextOp">Preparar a próxima operação</button>` : ""}</div>`;
   $("repCopy").onclick = e => copyText(e.target, report, "Copiar relatório");
   if (unlucky) $("nextOp").onclick = async () => {
+    ST.op.people.forEach(p => { delete p.tk; delete p.kk; });
     if (!(await ask(`<h2>Preparar a próxima operação?</h2><p>Mantém o grupo e os bloqueios, zera apostas e sorteio, e dá 3 fichas de vingança para ${esc(unlucky.g)}. O placar atual some deste aparelho, então copie o relatório antes.</p>`, "Preparar"))) return;
     ST.op.people.forEach(p => p.extra = p.n === unlucky.g ? 3 : 0);
-    ST.id = newId(); ST.drawNo = 0; ST.draw = null; ST.keys = {}; ST.audit = null; BETS = {}; FULL = null; $("betting").classList.add("hide");
+    ST.id = newId(); ST.drawNo = 0; ST.draw = null; ST.keys = {}; ST.audit = null; ST.betsOpen = false; BETS = {}; FULL = null; $("betting").classList.add("hide");
     renderAll(); $("setup").scrollIntoView({behavior: "smooth"});
   };
 }
@@ -1039,7 +1115,56 @@ $("bkLoad").addEventListener("click", async () => {
 });
 
 /* aposta à distância */
+/* convite com nuvem: o mesmo link serve para apostar, ver o resultado e liberar a chave */
+function cloudScreen(html) { $("soloBox").innerHTML = `<article class="folder simple">${html}</article>`; }
+async function cloudInvite(inv) {
+  cloudScreen(`<h1 style="color:var(--ink)">Olá, ${esc(inv.n)}!</h1><p>Carregando...</p>`);
+  let r, b;
+  try { [r, b] = await Promise.all([fbGet("r" + inv.tk), fbGet("b" + inv.tk)]); }
+  catch (e) { cloudScreen(`<h1 style="color:var(--ink)">Olá, ${esc(inv.n)}!</h1><p>Não consegui carregar. Confira se a internet está ligada e toque em tentar de novo.</p><button class="go sbig" id="retry" type="button">Tentar de novo</button>`); $("retry").onclick = () => cloudInvite(inv); return; }
+  if (r) {
+    let m = null; try { m = await decJ(inv.kk, r.x); } catch (e) {}
+    if (!m || m.op !== inv.op) { dossier($("soloBox"), null); return; }
+    dossier($("soloBox"), m, null, async btn => {
+      btn.disabled = true; btn.textContent = "Liberando...";
+      try { await fbPut("k" + inv.tk, await encJ(inv.kk, {op: m.op, no: m.no, sh: m.sh, seal: m.seal})); btn.textContent = "Chave liberada. Obrigado!"; sCoin(); }
+      catch (e) { btn.disabled = false; btn.textContent = "Não deu certo. Tocar de novo"; }
+    });
+    return;
+  }
+  const late = inv.dl && Date.now() > inv.dl;
+  if (b) {
+    cloudScreen(`<h1 style="color:var(--ink)">Sua aposta já chegou, ${esc(inv.n)}!</h1>
+      <p>Agora é só esperar o sorteio. Quando ${esc(inv.mod || "quem organizou")} avisar, <b>abra este mesmo link</b> para descobrir quem você tirou.</p>
+      ${late ? "" : `<button type="button" id="again" style="width:100%">Quero mudar minha aposta</button>`}`);
+    if (!late) $("again").onclick = () => cloudBet(inv);
+    return;
+  }
+  cloudBet(inv);
+}
+function cloudBet(inv) {
+  betForm($("soloBox"), inv, async b => {
+    const here = ST && ST.id === inv.op && !ST.draw && ST.op.people.some(p => p.n === b.n) && !validateBet(sop(), b);
+    if (here) { BETS[b.n] = b; save(); }
+    cloudScreen(`<h1 style="color:var(--ink)">Enviando sua aposta...</h1>`);
+    try { await fbPut("b" + inv.tk, await encJ(inv.kk, b)); }
+    catch (e) {
+      const code = encode("resp", b);
+      cloudScreen(`<h1 style="color:var(--ink)">A internet falhou, ${esc(inv.n)}</h1><p>Toque em tentar de novo. Se continuar falhando, toque no botão verde para mandar a aposta pelo WhatsApp.</p>
+        <button class="go sbig" id="retry" type="button">Tentar de novo</button>
+        <a class="btn wa sbig" href="${esc(wa("Minha aposta do amigo secreto (" + inv.n + "): " + code, inv.wp))}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a>`);
+      $("retry").onclick = async () => { $("retry").disabled = true; try { await fbPut("b" + inv.tk, await encJ(inv.kk, b)); cloudInvite(inv); } catch (er) { $("retry").disabled = false; } };
+      return;
+    }
+    sCoin();
+    cloudScreen(`<h1 style="color:var(--ink)">Pronto, ${esc(inv.n)}! Sua aposta chegou.</h1>
+      <p>Não precisa mandar nada. Quando ${esc(inv.mod || "quem organizou")} fizer o sorteio, <b>abra este mesmo link</b> para descobrir quem você tirou.</p>
+      <button type="button" id="again" style="width:100%">Quero mudar minha aposta</button>`);
+    $("again").onclick = () => cloudBet(inv);
+  });
+}
 function remoteBet(inv) {
+  if (inv.tk && inv.kk && fbOn()) return cloudInvite(inv);
   betForm($("soloBox"), inv, b => {
     const code = encode("resp", b); sCoin();
     const here = ST && ST.id === inv.op && !ST.draw && ST.op.people.some(p => p.n === b.n) && !validateBet(sop(), b);
@@ -1084,8 +1209,13 @@ function route(force) {
   };
   document.fonts && document.fonts.ready ? document.fonts.ready.then(go, go) : go();
 }
-function renderAll() { renderSetup(); renderBets(); renderDraw(); renderAudit(); if (!ST.audit) $("auditOut").innerHTML = ""; renderPhase(); save(); }
-loadFields(); renderAll(); route();
+function ensureTokens() { ST.op.people.forEach(p => { if (!p.tk || p.tk.length < 24) p.tk = newTok(); if (!p.kk) p.kk = newKey(); }); }
+const person = n => ST.op.people.find(p => p.n === n) || {};
+$("syncNow").addEventListener("click", () => fbSyncBets(true));
+$("upRetry").addEventListener("click", () => fbUploadResults());
+$("fetchKeys").addEventListener("click", () => fbFetchKeys());
+function renderAll() { ensureTokens(); renderSetup(); renderBets(); renderDraw(); renderAudit(); if (!ST.audit) $("auditOut").innerHTML = ""; renderPhase(); save(); }
+loadFields(); renderAll(); route(); if (ST.draw && ST.draw.pend && Object.keys(ST.draw.pend).length) fbUploadResults(); fbSyncBets(); if (ST.draw && !ST.audit) fbFetchKeys();
 addEventListener("hashchange", () => route());
 
 }
