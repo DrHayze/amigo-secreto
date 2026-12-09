@@ -157,6 +157,19 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
 .scount{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:flex-end;font-size:20px}
 .sminus{min-height:68px;font-size:30px;padding:0}
 .simple textarea{font-size:19px}
+details.more>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border:2px solid currentColor;border-radius:50%;font-weight:800;flex:none}
+details.more[open]>summary::before{content:"−"}
+#codesBox,#keysBox{margin-top:18px;border-top:1.5px dashed var(--line);padding-top:8px}
+.agents:not(.adv) .xr{display:none}
+.chiprow{display:flex;gap:10px;margin:-6px 0 22px}
+.bigchip{width:34px;height:34px;border-radius:50%;background:repeating-conic-gradient(#fff 0 10deg,var(--red) 10deg 45deg);box-shadow:inset 0 0 0 5px var(--red),inset 0 0 0 7px #fff8,0 3px 0 #0006}
+.bigchip.g{background:repeating-conic-gradient(#fff6 0 10deg,var(--gold) 10deg 45deg);box-shadow:inset 0 0 0 5px var(--gold),inset 0 0 0 7px #fff8,0 3px 0 #0006}
+.bigchip.k{background:repeating-conic-gradient(#fff 0 10deg,#1d1a14 10deg 45deg);box-shadow:inset 0 0 0 5px #1d1a14,inset 0 0 0 7px #fff8,0 3px 0 #0006}
+.res li .st.ok{font-size:14px}
+#backup::before{display:none}
+#backup{border-radius:14px}
 </style>
 
 </head>
@@ -166,11 +179,8 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
 <main id="org" class="band">
  <div class="wrap">
   <h1>Cassino do Amigo Secreto</h1>
-  <p class="lead">Cada agente aposta fichas, escondido, em quem quer tirar. Mais fichas dão mais chance, nunca certeza. Ninguém tira a si mesmo, ninguém vê as apostas dos outros e, depois da troca, a auditoria prova que foi tudo limpo.</p>
-  <form class="add" id="openF" style="margin:0 0 24px;max-width:640px">
-   <input id="openCode" placeholder="Recebeu um convite ou dossiê? Cole o link aqui" aria-label="Link ou código recebido">
-   <button type="submit" style="color:#f3ead2;border-color:#f3ead2">Abrir</button>
-  </form>
+  <p class="lead">Monte o grupo, mande um link para cada pessoa e espere as fichas. Quem aposta mais em alguém tem mais chance de tirar essa pessoa, mas nunca certeza. Ninguém tira a si mesmo e ninguém vê a aposta dos outros.</p>
+  <div class="chiprow" aria-hidden="true"><span class="bigchip"></span><span class="bigchip g"></span><span class="bigchip k"></span><span class="bigchip"></span><span class="bigchip g"></span></div>
   <ol class="phase" id="phase"><li>1. Montar o grupo</li><li>2. Apostas</li><li>3. Cassino</li><li>4. Auditoria e placar</li></ol>
   <p class="warn hide" id="noStore">Este navegador não está guardando os dados. Não feche nem recarregue a página até o fim, ou copie o backup no final.</p>
 
@@ -184,12 +194,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
    <fieldset id="setupFs">
    <div class="grid">
     <div>
-     <label class="tg" style="background:#fbf3dc;border:1.5px solid var(--line);border-radius:8px;padding:12px"><input type="checkbox" id="oSimple"><span><b>Modo simples para todos</b> (para quem tem dificuldade com celular): letras grandes, toca no nome para pôr fichas e um botão que manda tudo pelo WhatsApp direto para você. Também dá para ligar só para algumas pessoas, na lista de agentes.</span></label>
-     <div class="row2">
-      <div><label for="gMod">Seu nome (moderador)</label><input id="gMod" maxlength="30" placeholder="Ex.: Eduardo"></div>
-      <div><label for="gPhone">Seu WhatsApp (opcional)</label><input id="gPhone" maxlength="20" inputmode="tel" placeholder="Ex.: 11 91234-5678"></div>
-     </div>
-     <p class="small hide" id="simpleNote" style="margin:6px 0 0">Com alguém no modo simples, a ficha dourada e a de bloqueio ficam desligadas para todos, para ninguém levar vantagem. A ficha misteriosa continua, porque é automática e igual para todos. O WhatsApp é opcional: só é usado se a internet de alguém falhar na hora de apostar, para o botão de reserva já abrir a conversa com você.</p>
+     <label for="gMod">Seu nome (aparece nos convites)</label><input id="gMod" maxlength="30" placeholder="Ex.: Eduardo">
      <label for="gName">Nome da operação</label>
      <input id="gName" maxlength="40" placeholder="Ex.: Natal da família Souza">
      <div class="row2">
@@ -208,6 +213,12 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
       <label class="tg"><input type="checkbox" id="oBlock"><span><b>Ficha de bloqueio:</b> diminui para um quarto a chance de tirar alguém.</span></label>
       <label class="tg"><input type="checkbox" id="oMyst"><span><b>Ficha misteriosa:</b> na hora do cassino, cai uma ficha extra de cada um numa pessoa aleatória.</span></label>
      </div>
+     <details class="more"><summary>Mais opções</summary>
+      <label class="tg" style="margin-top:10px"><input type="checkbox" id="oSimple"><span><b>Modo simples para todos:</b> letras e botões grandes, toca no nome para pôr fichas. Dá para ligar só para algumas pessoas em "Ajustes por pessoa".</span></label>
+      <p class="small hide" id="simpleNote" style="margin:6px 0 0">Com alguém no modo simples, a ficha dourada e a de bloqueio ficam desligadas para todos, para ninguém levar vantagem.</p>
+      <label for="gPhone">Seu WhatsApp (opcional, reserva)</label><input id="gPhone" maxlength="20" inputmode="tel" placeholder="Ex.: 11 91234-5678">
+      <p class="small" style="margin:4px 0 0">Só é usado se a internet de alguém falhar na hora de apostar: o botão de reserva já abre a conversa com você.</p>
+     </details>
      <hr class="sep">
      <h2>Quem não pode se tirar</h2>
      <p class="small">Casais, irmãos, quem se tirou ano passado. Esses nomes nem aparecem na aposta.</p>
@@ -220,7 +231,8 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
     </div>
     <div>
      <h2>Agentes (<span id="count">0</span>)</h2>
-     <p class="small">Pistas: dicas ou desejos que você sabe da pessoa. Fichas extras: modo vingança para quem foi azarado no ano passado.</p>
+     <p class="small">Pistas: dicas ou desejos que você sabe da pessoa. Quem tirar ela lê isso no resultado.</p>
+     <label class="tg small" style="margin:0 0 8px"><input type="checkbox" id="showAdv"><span>Ajustes por pessoa (fichas extras e modo simples)</span></label>
      <ul class="agents" id="agents"></ul>
      <form class="add" id="addF">
       <input id="newName" maxlength="30" placeholder="Nome do novo agente" aria-label="Nome do novo agente">
@@ -243,15 +255,17 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
      <p class="small"><b id="betCount">0</b> de <b id="betTotal">0</b> já apostaram. <span id="dlInfo"></span> Você vê quem apostou, nunca em quem.</p></div>
     <span class="stamp">Apostas lacradas</span>
    </div>
-   <p class="rule"><b>À distância:</b> mande o convite pelo WhatsApp; a pessoa aposta e te devolve um código, que você cola abaixo. <b>Todos juntos:</b> toque em "Apostar aqui" e passe o celular.</p>
-   <div id="cloudBox" class="rule hide" style="margin-top:10px"><b>Apostas pela nuvem:</b> quem aposta pelo convite aparece aqui sozinho, sem código. <span id="syncMsg"></span> <button type="button" id="syncNow" style="min-height:36px;padding:4px 10px;font-size:13px">Buscar agora</button></div>
+   <p class="rule" id="howCloud"><b>Como funciona:</b> toque em <b>WhatsApp</b> ao lado de cada nome e mande o convite. Quando a pessoa apostar, o nome dela fica verde aqui sozinho. Se estiverem juntos, use <b>Apostar aqui</b> e passe o celular.</p>
+   <p class="rule hide" id="howCodes"><b>À distância:</b> mande o convite pelo WhatsApp; a pessoa aposta e te devolve um código, que você cola abaixo. <b>Todos juntos:</b> toque em "Apostar aqui" e passe o celular.</p>
+   <div id="cloudBox" class="small hide" style="margin-top:10px"><span id="syncMsg"></span> <button type="button" id="syncNow" style="min-height:36px;padding:4px 10px;font-size:13px">Atualizar agora</button></div>
    <ul class="res" id="betList" style="margin-top:14px"></ul>
-   <h2 style="margin-top:22px">Recebeu códigos? Cole aqui</h2>
-   <p class="small" style="margin:0 0 4px">Quem aposta pelo convite te devolve uma mensagem com um código que começa com <b class="tw">resp-</b>. Cole a mensagem inteira aqui (pode ser várias de uma vez) e toque em Registrar. Só assim a aposta aparece como feita. Se você apostou neste mesmo celular, ela entra sozinha.</p>
-   <label for="codes" class="hide">Códigos de aposta recebidos</label>
-   <textarea id="codes" placeholder="Cole aqui uma ou várias mensagens com códigos resp-"></textarea>
-   <div class="actions" style="margin-top:10px"><button id="regCodes" type="button">Registrar códigos</button></div>
-   <div id="regMsg" role="status" class="small" style="margin-top:8px"></div>
+   <details class="more" id="codesBox"><summary>Reserva: alguém te mandou um código de aposta pelo WhatsApp?</summary>
+    <p class="small" style="margin:8px 0 4px">Só acontece se a internet da pessoa falhou. Cole a mensagem inteira (com o código <b class="tw">resp-</b>) e toque em Registrar.</p>
+    <label for="codes" class="hide">Códigos de aposta recebidos</label>
+    <textarea id="codes" placeholder="Cole aqui uma ou várias mensagens com códigos resp-"></textarea>
+    <div class="actions" style="margin-top:10px"><button id="regCodes" type="button">Registrar códigos</button></div>
+    <div id="regMsg" role="status" class="small" style="margin-top:8px"></div>
+   </details>
    <hr class="sep">
    <div class="actions">
     <button class="go" id="draw" type="button">Ativar o cassino</button>
@@ -268,7 +282,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
     <span class="stamp">Lacrado</span>
    </div>
    <p class="warn hide" id="resendWarn">Esta página foi recarregada depois do sorteio. Os links reenviados daqui abrem o dossiê, mas sem a chave da auditoria. Quem já recebeu o link original continua com a chave.</p>
-   <p class="rule"><b>À distância:</b> WhatsApp ou Copiar link ao lado de cada nome. <b>Todos juntos:</b> "Passar o celular". Cada resultado está dentro do link da própria pessoa, então não abra o dos outros.</p>
+   <p class="rule" id="howRes">Toque em <b>WhatsApp</b> para avisar cada pessoa: ela abre <b>o mesmo link de antes</b> e descobre quem tirou. Se estiverem juntos, use <b>Passar o celular</b>.</p>
    <p class="rule hide" id="cloudUp"><span id="upMsg"></span> <button type="button" id="upRetry" class="hide" style="min-height:36px;padding:4px 10px;font-size:13px">Tentar de novo</button></p>
    <div id="pre"></div>
    <ul class="res" id="resList" style="margin-top:14px"></ul>
@@ -283,26 +297,28 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
    <span class="tab">Auditoria</span>
    <div class="top">
     <div><h2>4. Auditoria fase 2 e placar</h2>
-     <p class="small">Depois da troca de presentes, cada agente te manda a chave que está no dossiê dele. Com <b id="thNeed">0</b> chaves o cofre abre. Antes disso, nem você consegue ver nada.</p></div>
+     <p class="small">Depois da troca de presentes, cada pessoa toca em "Liberar minha chave" no mesmo link. Com <b id="thNeed">0</b> chaves o cofre abre aqui e mostra o placar. Se preferir, use o "Cofre para o Claude" na etapa 3.</p></div>
     <span class="stamp">Cofre</span>
    </div>
    <p><b id="keyCount">0</b> de <b id="keyNeed">0</b> chaves necessárias.</p>
-   <label for="keys">Chaves recebidas</label>
-   <textarea id="keys" placeholder="Cole mensagens com chave- ou o próprio link do dossiê"></textarea>
-   <div class="actions" style="margin-top:10px"><button id="fetchKeys" type="button" class="hide">Buscar chaves liberadas</button><button id="regKeys" type="button">Registrar chaves</button><button class="go" id="openAudit" type="button" disabled>Abrir o cofre e auditar</button></div>
+   <div class="actions" style="margin-top:10px"><button id="fetchKeys" type="button" class="hide">Buscar chaves liberadas</button><button class="go" id="openAudit" type="button" disabled>Abrir o cofre e auditar</button></div>
    <div id="keyMsg" role="status" class="small" style="margin-top:8px"></div>
+   <details class="more" id="keysBox"><summary>Reserva: alguém te mandou a chave pelo WhatsApp?</summary>
+    <label for="keys" class="hide">Chaves recebidas</label>
+    <textarea id="keys" placeholder="Cole mensagens com chave- ou o link do dossiê"></textarea>
+    <div class="actions" style="margin-top:10px"><button id="regKeys" type="button">Registrar chaves</button></div>
+   </details>
    <div id="auditOut"></div>
   </section>
 
-  <section class="folder" id="backup" style="margin-top:44px">
-   <span class="tab">Backup</span>
-   <h2>Backup do moderador</h2>
+  <details class="folder more" id="backup" style="margin-top:44px">
+   <summary><h2 style="display:inline">Backup do moderador</h2></summary>
    <p class="small">Guarda o grupo, as apostas lacradas e o cofre para continuar em outro aparelho. Não contém nenhuma chave, então não revela o sorteio.</p>
    <div class="actions"><button id="bkCopy" type="button">Copiar backup</button></div>
    <label for="bkIn">Restaurar de um backup</label>
    <div class="add" style="margin-top:0"><input id="bkIn" placeholder="Cole o código backup-"><button id="bkLoad" type="button">Restaurar</button></div>
    <p class="small" id="bkMsg" role="status"></p>
-  </section>
+  </details>
  </div>
 </main>
 
@@ -619,7 +635,7 @@ const newId = () => toB62(cryptoBytes(5)).slice(0, 7);
 const SAMPLE = () => ({ v: 2, id: newId(), sample: true,
   op: { g: "Natal da família", v: "R$ 100", d: "24/12, depois da ceia", note: "Embrulho criativo vale ponto extra", k: 10, dl: "",
     opts: {gold: true, block: true, mystery: true}, pairs: [["Ana", "Bruno"]],
-    people: [{n:"Ana",p:"Ama café e plantas",extra:0},{n:"Bruno",p:"Torce pro Flamengo, vive de fone",extra:0},{n:"Carla",p:"Lê tudo de suspense",extra:0},{n:"Diego",p:"Cozinha nos fins de semana",extra:0},{n:"Eduardo",p:"",extra:0},{n:"Fernanda",p:"Coleciona canecas",extra:3}] },
+    people: [{n:"Ana",p:"Ama café e plantas",extra:0},{n:"Bruno",p:"Torce pro Flamengo, vive de fone",extra:0},{n:"Carla",p:"Lê tudo de suspense",extra:0},{n:"Diego",p:"Cozinha nos fins de semana",extra:0},{n:"Eduardo",p:"",extra:0},{n:"Fernanda",p:"Coleciona canecas",extra:0}] },
   bets: "", drawNo: 0, draw: null, keys: {}, audit: null });
 let ST; try { ST = JSON.parse(lsGet("cas-v2") || "null"); } catch (e) { ST = null; }
 if (!ST || ST.v !== 2 || !ST.op) ST = SAMPLE();
@@ -662,6 +678,7 @@ function syncSimple() {
 $("oSimple").addEventListener("change", e => { const v = e.target.checked; ST.op.people.forEach(p => p.simple = v); if (!v) { ST.op.opts.gold = true; ST.op.opts.block = true; $("oGold").checked = true; $("oBlock").checked = true; } renderAll(); });
 [["oGold","gold"],["oBlock","block"],["oMyst","mystery"]].forEach(([id, k]) => $(id).addEventListener("change", e => { ST.op.opts[k] = e.target.checked; save(); renderBets(); }));
 
+$("showAdv").addEventListener("change", e => { $("agents").classList.toggle("adv", e.target.checked); });
 function renderSetup() {
   const P = ST.op.people;
   $("fileNo").textContent = "nº " + ST.id;
@@ -678,6 +695,8 @@ function renderSetup() {
   $("pA").innerHTML = opts; $("pB").innerHTML = opts; if (P.length > 1) $("pB").selectedIndex = 1;
   ST.op.pairs = ST.op.pairs.filter(([a, b]) => P.some(p => p.n === a) && P.some(p => p.n === b));
   syncSimple();
+  if (P.some(p => p.simple || p.extra)) { $("showAdv").checked = true; }
+  $("agents").classList.toggle("adv", $("showAdv").checked);
   $("pairs").innerHTML = ST.op.pairs.map(([a, b], i) => `<span class="chip">${esc(a)} e ${esc(b)} <button type="button" data-pr="${i}" aria-label="Desbloquear ${esc(a)} e ${esc(b)}">×</button></span>`).join("") || `<span class="small">Nenhuma restrição.</span>`;
   save();
 }
@@ -773,6 +792,9 @@ function renderBets() {
   Object.keys(BETS).forEach(k => { if (!N.includes(k)) delete BETS[k]; });
   const dl = dlMs();
   $("cloudBox").classList.toggle("hide", !fbOn() || locked());
+  $("howCloud").classList.toggle("hide", !fbOn()); $("howCodes").classList.toggle("hide", fbOn());
+  if (!fbOn()) $("codesBox").open = true;
+  $("codesBox").classList.toggle("hide", locked());
   $("betTotal").textContent = N.length; $("betCount").textContent = Object.keys(BETS).length;
   $("dlInfo").textContent = dl ? (Date.now() > dl ? `O prazo terminou em ${fmtDate(dl)}.` : `O prazo vai até ${fmtDate(dl)}.`) : "";
   const s = sop();
@@ -973,6 +995,7 @@ async function fbUploadResults() {
 function renderDraw() {
   const D = ST.draw; $("results").classList.toggle("hide", !D); $("audit").classList.toggle("hide", !D); if (!D) return;
   $("cloudUp").classList.toggle("hide", !fbOn());
+  $("howRes").innerHTML = fbOn() ? 'Toque em <b>WhatsApp</b> para avisar cada pessoa: ela abre <b>o mesmo link de antes</b> e descobre quem tirou. Se estiverem juntos, use <b>Passar o celular</b>.' : '<b>À distância:</b> WhatsApp ou Copiar link ao lado de cada nome. <b>Todos juntos:</b> "Passar o celular". Cada resultado está dentro do link da própria pessoa, então não abra o dos outros.';
   $("exportClaude").disabled = !D.claude;
   $("upRetry").classList.toggle("hide", !(D.pend && Object.keys(D.pend).length) || uploading);
   $("sealInfo").innerHTML = `Sorteio nº ${D.no}, feito em ${esc(fmtDate(D.at))}. Selo da auditoria: <b class="tw">${esc(D.seal)}</b>. Esse selo aparece no dossiê de todo mundo.`;
@@ -1086,6 +1109,7 @@ function renderAudit() {
   const D = ST.draw; if (!D) return;
   const have = Object.keys(ST.keys || {}).length;
   $("fetchKeys").classList.toggle("hide", !fbOn() || !!ST.audit);
+  if (!fbOn()) $("keysBox").open = true; $("keysBox").classList.toggle("hide", !!ST.audit);
   $("thNeed").textContent = D.th; $("keyNeed").textContent = D.th; $("keyCount").textContent = have;
   $("openAudit").disabled = have < D.th || !!ST.audit;
   if (ST.audit) showAudit(ST.audit);
@@ -1244,7 +1268,7 @@ function remoteBet(inv) {
 }
 
 /* rotas */
-$("openF").addEventListener("submit", e => { e.preventDefault(); const m = $("openCode").value.match(/(missao|aposta)-[0-9A-Za-z]+/); $("openCode").value = ""; if (m) route(m[0]); });
+
 async function openShort(c) {
   $("org").classList.add("hide"); $("solo").classList.remove("hide"); document.title = "Amigo secreto";
   $("soloBox").innerHTML = `<article class="folder simple"><h1 style="color:var(--ink)">Abrindo seu convite...</h1></article>`;
@@ -1253,7 +1277,10 @@ async function openShort(c) {
   catch (e) { $("soloBox").innerHTML = `<article class="folder simple"><h1 style="color:var(--ink)">Não consegui abrir</h1><p>Confira se a internet está ligada e tente de novo. Se continuar, peça um convite novo para quem organizou.</p><button class="go sbig" id="retry" type="button">Tentar de novo</button></article>`; $("retry").onclick = () => openShort(c); }
 }
 const shortCode = () => { try { const c = new URLSearchParams(location.search).get("c") || ""; return /^[0-9A-Za-z]{40,60}$/.test(c) ? c : ""; } catch (e) { return ""; } };
+const recCode = () => { try { const m = new URLSearchParams(location.search).get("m") || ""; return /^[0-9A-Za-z]{20,}$/.test(m) ? m : ""; } catch (e) { return ""; } };
 function route(force) {
+  if (force === undefined && recCode()) { $("org").classList.add("hide"); $("solo").classList.remove("hide"); document.title = "Seu amigo secreto"; scrollTo(0, 0);
+    const go = () => dossier($("soloBox"), decode("missao", "missao-" + recCode())); document.fonts ? document.fonts.ready.then(go, go) : go(); return; }
   if (force === undefined && shortCode() && fbOn()) { scrollTo(0, 0); openShort(shortCode()); return; }
   const h = typeof force === "string" ? force : location.hash.slice(1);
   if (force === "") { $("soloBox").innerHTML = ""; }
