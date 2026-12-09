@@ -272,6 +272,10 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled button{opacit
    <p class="rule hide" id="cloudUp"><span id="upMsg"></span> <button type="button" id="upRetry" class="hide" style="min-height:36px;padding:4px 10px;font-size:13px">Tentar de novo</button></p>
    <div id="pre"></div>
    <ul class="res" id="resList" style="margin-top:14px"></ul>
+   <hr class="sep"><h2>Cofre para o Claude</h2>
+   <p class="small">Gera um código lacrado com o registro completo do sorteio (quem tirou quem, apostas, fichas, palpites, desejos e selo). Sua tela não mostra nada; só o Claude consegue abrir, para conferir e montar os slides da revelação. Não depende das chaves de ninguém.</p>
+   <div class="actions"><button class="go" id="exportClaude" type="button">Exportar cofre para o Claude</button></div>
+   <div id="expMsg" class="small" role="status" style="margin-top:8px"></div>
    <div class="actions"><button id="redo" type="button">Refazer o sorteio</button></div>
   </section>
 
@@ -492,7 +496,7 @@ async function sealDraw(op, opId, drawNo, betsIn) {
   const key = cryptoBytes(32); const th = thresholdFor(N.length);
   const shares = shamirSplit(key, N.length, th).map(s => toB62(s));
   const vault = await aesSeal(key, JSON.stringify(R));
-  return { R, seal, th, shares, vault, d };
+  return { R, seal, th, shares, vault, d, key };
 }
 async function openVault(vault, shareStrs) {
   const key = shamirCombine(shareStrs.map(s => fromB62(s)));
@@ -522,6 +526,12 @@ const BASE = (() => { try { const h = location.hostname; if (/^https?:$/.test(lo
 const $ = id => document.getElementById(id);
 /* ===== nuvem (Firebase Firestore, via REST): guarda só textos cifrados ===== */
 const FB = { apiKey: "AIzaSyAbsbYtIctQv0Phy0EX5CMz5HAqDNWhc3E", projectId: "amigo-secreto-6c3a4" };
+/* chave pública do Claude: o cofre exportado só abre com a chave privada guardada nos arquivos do projeto */
+const CLAUDE_PUB = {"kty":"RSA","n":"ojRAzVv40jQDdrKjsalYFCNt7_ipfCTeUO_zeuhGWkc7_IUPKJtKnOTSqT8m7FDOGd49vnHICNX0nau6zXlc9M8SF2P7pOojk94Ic_yVA_UvKTgaxAHiVohOANqnhVth_IcVsX9RrEUakkW9jCgFCILygzbvjHV_lA5l1lrx2qCXKxnS5J0gtjMM8CGfUm4keJUjyhFZmEsH2reFuPWyMyZW8qp07iFAEkGe0f8RN0W8Yf1fSb7rjIacqg4p5Z4ubryv7pNtEYKt3Zryx6ikumvpmrwvZZet1cPMswXrPuT8mPZTVAatTYgpG67D2urR50EeC-_1IWLENDgFH6sb0Q","e":"AQAB","alg":"RSA-OAEP-256"};
+async function sealForClaude(keyBytes) {
+  const pk = await crypto.subtle.importKey("jwk", {...CLAUDE_PUB, ext: true}, {name: "RSA-OAEP", hash: "SHA-256"}, false, ["encrypt"]);
+  return b64(new Uint8Array(await crypto.subtle.encrypt({name: "RSA-OAEP"}, pk, keyBytes)));
+}
 const fbOn = () => !!(FB.apiKey && FB.projectId);
 const fbUrl = id => FB.projectId === "local-test" ? `http://127.0.0.1:8099/c/${id}` : `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/c/${id}?key=${encodeURIComponent(FB.apiKey)}`;
 async function fbFetch(url, opt) {
@@ -911,6 +921,12 @@ $("draw").addEventListener("click", async () => {
     FULL = links.map(l => l.full);
     ST.draw = { no: ST.drawNo, at: R.at, seal: s.seal, th: s.th, n: Nn.length, vault: s.vault, pre, links: links.map(l => ({n: l.n, code: l.lite, opened: false})) };
     ST.keys = {}; ST.audit = null;
+    try {
+      const extra = { g: ST.op.g, v: ST.op.v, d: ST.op.d, note: ST.op.note, mod: ST.op.mod || "",
+        pistas: Object.fromEntries(ST.op.people.map(p => [p.n, p.p || ""])), simples: ST.op.people.filter(p => p.simple).map(p => p.n),
+        desejos: Object.fromEntries(Object.values(BETS).filter(b => b.w).map(b => [b.n, b.w])) };
+      ST.draw.claude = { ck: await sealForClaude(s.key), extra: await aesSeal(s.key, JSON.stringify(extra)) };
+    } catch (e) { ST.draw.claude = null; }
     if (fbOn()) { ST.draw.pend = {}; for (let i = 0; i < Nn.length; i++) { const p = person(Nn[i]); ST.draw.pend[Nn[i]] = await encJ(p.kk, decode("missao", links[i].full)); } }
     save(); sWin(false); fbUploadResults(); renderAll(); $("results").scrollIntoView({behavior: "smooth", block: "start"});
   } catch (err) { $("err2").textContent = "Algo deu errado no sorteio: " + err.message + ". Nada foi sorteado; tente de novo."; ST.drawNo = Math.max(0, ST.drawNo - 1); }
@@ -932,6 +948,7 @@ async function fbUploadResults() {
 function renderDraw() {
   const D = ST.draw; $("results").classList.toggle("hide", !D); $("audit").classList.toggle("hide", !D); if (!D) return;
   $("cloudUp").classList.toggle("hide", !fbOn());
+  $("exportClaude").disabled = !D.claude;
   $("upRetry").classList.toggle("hide", !(D.pend && Object.keys(D.pend).length) || uploading);
   $("sealInfo").innerHTML = `Sorteio nº ${D.no}, feito em ${esc(fmtDate(D.at))}. Selo da auditoria: <b class="tw">${esc(D.seal)}</b>. Esse selo aparece no dossiê de todo mundo.`;
   $("resendWarn").classList.toggle("hide", !!FULL || fbOn());
@@ -953,6 +970,12 @@ $("resList").addEventListener("click", e => {
   if (c != null) copyText(e.target, linkFor(FULL ? FULL[c] : D.links[c].code), "Copiar link");
   if (o != null) { const i = +o; const x = D.links[i];
     handoff(x.n, "seu dossiê", () => dossier($("ovBox"), decode("missao", FULL ? FULL[i] : x.code), () => { x.opened = true; x.code = ""; if (FULL) FULL[i] = ""; save(); closeOv(); renderDraw(); })); }
+});
+$("exportClaude").addEventListener("click", async e => {
+  const D = ST.draw; if (!D || !D.claude) { $("expMsg").textContent = "Este sorteio foi feito antes desta função existir. Refaça o sorteio para poder exportar."; return; }
+  const code = encode("cofreclaude", {v: 1, op: ST.id, no: D.no, g: ST.op.g, seal: D.seal, th: D.th, at: D.at, vault: D.vault, extra: D.claude.extra, ck: D.claude.ck});
+  $("expMsg").innerHTML = `Código lacrado: só o Claude consegue abrir. Cole a mensagem inteira no chat do projeto.<div class="code" style="max-height:80px">${esc(code)}</div>`;
+  copyText(e.target, "Cofre do amigo secreto para o Claude: " + code, "Exportar cofre para o Claude");
 });
 $("redo").addEventListener("click", async () => {
   if (!(await ask(`<h2>Refazer o sorteio?</h2><p>Os links que você já mandou deixam de valer. Avise o grupo para abrir só os links do sorteio nº ${(ST.drawNo || 0) + 1}. O dossiê mostra o número do sorteio.</p>`, "Refazer", "Manter"))) return;
