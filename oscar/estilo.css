@@ -121,3 +121,31 @@ footer{text-align:center;margin-top:30px;font:italic 400 15px var(--display);col
 
 @media (max-width:360px){.names{grid-template-columns:1fr}.btn{padding:14px 22px}}
 @media (prefers-reduced-motion:reduce){h1,.sheet{animation:none}.btn,.name{transition:none}}
+
+/* Indicações: quem já enviou */
+.name{display:flex;flex-direction:column;align-items:center;gap:4px}
+.name .ja{font:italic 400 13px/1 var(--display);color:var(--ouro);letter-spacing:.01em}
+.name[aria-pressed="true"] .ja{color:#3b2c0e}
+.reserva{margin-top:6px}
+
+/* Votação */
+.previa{margin:-6px 0 18px;padding:9px 12px;border:1px dashed var(--linha);color:var(--champanhe);font-size:14.5px;text-align:center}
+.cat h3.cat-titulo{margin:0;font:500 23px/1.2 var(--display);color:var(--champanhe)}
+.opcoes{display:grid;gap:10px;margin-top:10px}
+.opcao{appearance:none;cursor:pointer;display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px 16px;
+  border:1px solid var(--linha);background:rgba(201,163,78,.03);color:var(--marfim);font:500 20px/1.25 var(--display);transition:border-color .2s,background .2s}
+.opcao::before{content:"";flex:0 0 auto;width:12px;height:12px;transform:rotate(45deg);border:1px solid var(--ouro)}
+.opcao:hover{border-color:var(--ouro)}
+.opcao[aria-checked="true"]{background:var(--foil);background-size:200% 100%;color:#1c1508;border-color:transparent}
+.opcao[aria-checked="true"]::before{background:#1c1508;border-color:#1c1508}
+
+/* Alas do palco: arte art déco nas laterais, só em telas largas (Cadência Dourada) */
+.ala{display:none}
+@media (min-width:1180px) and (min-height:560px){
+  .ala{display:block;position:fixed;top:0;bottom:0;width:calc((100vw - 560px)/2 - 28px);pointer-events:none;z-index:0;
+    background-repeat:no-repeat;background-size:auto 100%;animation:ala-entra 1.6s ease-out both}
+  .ala.esq{left:0;background-image:url("lateral-esq.svg?v=1");background-position:left center}
+  .ala.dir{right:0;background-image:url("lateral-dir.svg?v=1");background-position:right center}
+}
+@keyframes ala-entra{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ala{animation:none}}

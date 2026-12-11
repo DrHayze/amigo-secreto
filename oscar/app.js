@@ -1,0 +1,358 @@
+/* Oscar da Família 2026: indicações da Academia e votação da família.
+   A fase vem de dados.js (OSCAR.fase). As respostas são cifradas com a chave pública
+   do Claude e guardadas no Firestore do site do amigo secreto, em documentos próprios
+   do Oscar (ids começando com "oscar26"); só a contagem, com a chave privada, lê. */
+(() => {
+"use strict";
+const OSCAR = window.OSCAR;
+const params = new URLSearchParams(location.search);
+const PREVIA = params.get("previa") === "votacao";          // mostra a votação com nomes de exemplo, sem guardar nada
+const TESTE = params.get("teste") === "1";                  // grava em documentos de teste, fora da contagem real
+const FASE = PREVIA ? "votacao" : OSCAR.fase;
+const CODIGO = (params.get("a") || "").trim().toLowerCase();
+
+/* ---------- nuvem ---------- */
+const FB = { apiKey: "AIzaSyAbsbYtIctQv0Phy0EX5CMz5HAqDNWhc3E", projectId: "amigo-secreto-6c3a4" };
+const CLAUDE_PUB = {"kty":"RSA","n":"ojRAzVv40jQDdrKjsalYFCNt7_ipfCTeUO_zeuhGWkc7_IUPKJtKnOTSqT8m7FDOGd49vnHICNX0nau6zXlc9M8SF2P7pOojk94Ic_yVA_UvKTgaxAHiVohOANqnhVth_IcVsX9RrEUakkW9jCgFCILygzbvjHV_lA5l1lrx2qCXKxnS5J0gtjMM8CGfUm4keJUjyhFZmEsH2reFuPWyMyZW8qp07iFAEkGe0f8RN0W8Yf1fSb7rjIacqg4p5Z4ubryv7pNtEYKt3Zryx6ikumvpmrwvZZet1cPMswXrPuT8mPZTVAatTYgpG67D2urR50EeC-_1IWLENDgFH6sb0Q","e":"AQAB","alg":"RSA-OAEP-256"};
+const DOC_BASE = window.OSCAR_DOC_BASE ||
+  "https://firestore.googleapis.com/v1/projects/" + FB.projectId + "/databases/(default)/documents/c/";
+const docUrl = (id, extra) => DOC_BASE + id + "?key=" + encodeURIComponent(FB.apiKey) + (extra || "");
+const PREFIXO = TESTE ? "oscar26teste" : "oscar26";
+
+async function pedir(url, opt) {
+  for (let i = 0; i < 3; i++) {
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 12000);
+    try {
+      const r = await fetch(url, Object.assign({}, opt, { signal: ac.signal, cache: "no-store" })); clearTimeout(tm);
+      if (r.status >= 500 || r.status === 429) throw new Error("HTTP " + r.status);
+      return r;
+    } catch (e) { clearTimeout(tm); if (i === 2) throw e; await new Promise(res => setTimeout(res, 700 * (i + 1))); }
+  }
+}
+async function existe(id) { const r = await pedir(docUrl(id)); if (r.status === 404) return false; if (!r.ok) throw new Error("HTTP " + r.status); return true; }
+// soNovo: só cria (falha com "ocupado" se o documento já existe)
+async function gravar(id, x, soNovo) {
+  const r = await pedir(docUrl(id, soNovo ? "&currentDocument.exists=false" : ""), {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { x: { stringValue: x }, t: { integerValue: String(Date.now()) } } }) });
+  if (soNovo && (r.status === 400 || r.status === 409)) return "ocupado";
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return "ok";
+}
+const b64 = u8 => { let s = ""; u8.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+async function cifrar(obj) {
+  const chave = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await crypto.subtle.importKey("raw", chave, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(JSON.stringify(obj))));
+  const pk = await crypto.subtle.importKey("jwk", Object.assign({}, CLAUDE_PUB, { ext: true }), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+  const ck = new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pk, chave));
+  return "o1." + b64(ck) + "." + b64(iv) + "." + b64(ct);
+}
+async function hashHex(s) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  return Array.from(h, b => b.toString(16).padStart(2, "0")).join("");
+}
+const idIndicacao = async nome => PREFIXO + "ind" + (await hashHex("oscar26|ind|" + nome)).slice(0, 30);
+async function nomeDoLink() {
+  if (!CODIGO) return "";
+  return (OSCAR.links || {})[(await hashHex("oscar26|link|" + CODIGO)).slice(0, 24)] || "";
+}
+const idVoto = n => PREFIXO + (TESTE ? "-tvoto-" : "-votacao-") + "vaga-" + String(n).padStart(4, "0"); // 24+ letras (regra do banco)
+
+/* ---------- tela ---------- */
+const app = document.getElementById("app"), prog = document.getElementById("prog"), stepLabel = document.getElementById("stepLabel");
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  kids.flat(Infinity).forEach(c => c != null && n.append(c));
+  return n;
+};
+const clean = s => String(s || "").replace(/\s+/g, " ").trim();
+const topo = () => window.scrollTo({ top: 0, behavior: "smooth" });
+const ESTATUETA = document.querySelector(".hero .statue").outerHTML.replace(/id="gh"/, 'id="gf"').replace(/url\(#gh\)/, "url(#gf)");
+const estatueta = () => { const d = document.createElement("div"); d.innerHTML = ESTATUETA; return d.firstChild; };
+function progresso(step, total) {
+  const show = step >= 1 && step <= total;
+  prog.classList.toggle("hidden", !show); stepLabel.classList.toggle("hidden", !show);
+  if (!show) return;
+  prog.replaceChildren(...Array.from({ length: total }, (_, i) => el("li", { class: i + 1 < step ? "feito" : (i + 1 === step ? "atual" : "") })));
+  stepLabel.textContent = "Etapa " + step + " de " + total;
+}
+const acoes = (voltar, avancar) => el("div", { class: "acoes" },
+  el("button", { class: "link", type: "button", onclick: voltar, text: "Voltar" }), avancar);
+const lista = itens => el("ul", { class: "losango" }, itens.map(t => el("li", { text: t })));
+const BLOCOS = OSCAR.blocos;
+
+function avisoFechado(titulo, texto) {
+  progresso(0, 0);
+  app.replaceChildren(el("section", { class: "sheet fim" }, estatueta(), el("h2", { text: titulo }), el("p", { text: texto })));
+}
+
+/* =====================================================================
+   FASE 1: indicações da Academia
+   ===================================================================== */
+function faseIndicacoes(FIXO) {
+  // FIXO: nome vindo do link pessoal; aí a tela de escolher o nome não aparece
+  const STORE = "oscar-familia-2026-indicacoes" + (TESTE ? "-teste" : "") + (FIXO ? "-" + FIXO : "");
+  const ORDEM = ["intro"].concat(FIXO ? [] : ["quem"], BLOCOS.map((_, i) => "b" + i), ["rev", "fim"]);
+  const TOTAL = ORDEM.length - 2; // sem a abertura e o fim
+  const novo = () => ({ step: 0, nome: FIXO || "", resp: {}, porque: "" });
+  let S = novo();
+  try { const o = JSON.parse(localStorage.getItem(STORE) || "null"); if (o && typeof o === "object") S = Object.assign(S, o); } catch (e) {}
+  if (FIXO) S.nome = FIXO;
+  if (!(S.step >= 0 && S.step < ORDEM.length)) S.step = 0;
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} };
+  const go = step => { S.step = step; save(); render(); topo(); };
+  const enviados = {}; // nome -> true quando já há indicações guardadas
+
+  const pos = nome => ORDEM.indexOf(nome);
+  function render() {
+    progresso(S.step, TOTAL);
+    const tela = ORDEM[S.step];
+    if (tela === "intro") return intro();
+    if (tela === "quem") return quem();
+    if (tela[0] === "b") return bloco(BLOCOS[+tela.slice(1)]);
+    if (tela === "rev") return revisao();
+    return fim();
+  }
+
+  function intro() {
+    app.replaceChildren(el("section", { class: "sheet" },
+      el("h2", { text: FIXO ? FIXO + ", você agora faz parte da Academia da Família" : "Você agora faz parte da Academia da Família" }),
+      el("p", { class: "lede", text: "Sua missão é indicar quem merece concorrer em cada categoria do Oscar da Família 2026. As indicações de vocês ajudam a montar a lista de indicados, e os vencedores só serão revelados na grande noite." }),
+      el("h3", { text: "O que é um núcleo" }),
+      el("p", { text: "Cada um dos 5 filhos da vó forma um núcleo, junto com a própria família: cônjuge, filhos, netos e agregados da casa." }),
+      el("h3", { text: "Como indicar" }),
+      lista(["Você pode indicar qualquer pessoa.",
+        "Mas, de preferência, indique pessoas do seu próprio núcleo: ninguém conhece melhor a sua turma do que você.",
+        "Um nome por categoria. No Casal do Ano e na Dupla Inseparável, escreva os dois nomes. Na Mão na Massa, escreva o nome e o prato.",
+        "Se ninguém combinar com a categoria, pode deixar em branco.",
+        "O vô e a vó não entram nas indicações: eles têm um momento só deles na noite."]),
+      el("p", { class: "segredo", text: "Tudo aqui é segredo da Academia. Não conte suas indicações pra ninguém." }),
+      el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: Object.values(S.resp).some(v => clean(v)) ? "Continuar minhas indicações" : "Começar as indicações" }))));
+  }
+
+  function quem() {
+    const err = el("div", { class: "err", role: "alert" });
+    const marca = n => enviados[n] ? el("small", { class: "ja", text: "já enviou" }) : null;
+    const botao = n => el("button", { class: "name", type: "button", "aria-pressed": String(S.nome === n), "data-nome": n,
+      onclick: () => { S.nome = n; save(); grid.querySelectorAll(".name").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.nome === n))); err.textContent = ""; } },
+      el("span", { text: n }), marca(n));
+    const grid = el("div", { class: "names", role: "group", "aria-label": "Seu nome" }, OSCAR.academicos.map(botao));
+    app.replaceChildren(el("section", { class: "sheet" },
+      el("h2", { text: "Quem é você na Academia?" }),
+      el("p", { text: "Toque no seu nome." }),
+      grid, err,
+      acoes(() => go(0), el("button", { class: "btn", type: "button", id: "next", text: "Próximo",
+        onclick: () => { if (!S.nome) { err.textContent = "Toque no seu nome para continuar."; return; } go(S.step + 1); } }))));
+    // marca quem já enviou (sem mostrar nada do conteúdo)
+    OSCAR.academicos.forEach(async n => {
+      try { if (await existe(await idIndicacao(n))) { enviados[n] = true; const b = grid.querySelector('[data-nome="' + n + '"]'); if (b && !b.querySelector(".ja")) b.append(marca(n)); } } catch (e) {}
+    });
+  }
+
+  if (FIXO) idIndicacao(FIXO).then(existe).then(v => { if (v) enviados[FIXO] = true; }).catch(() => {});
+
+  function bloco(b) {
+    const cats = b.cats.map(c => {
+      const inp = el("input", { type: "text", id: "c_" + c.id, name: c.id, autocomplete: "off", autocapitalize: "words", maxlength: "120",
+        placeholder: c.ph || "Nome", oninput: e => { S.resp[c.id] = e.target.value; save(); } });
+      inp.value = S.resp[c.id] || "";
+      return el("div", { class: "cat" }, el("label", { for: "c_" + c.id, text: c.titulo }), el("span", { class: "hint", text: c.dica }), inp);
+    });
+    app.replaceChildren(el("section", { class: "sheet" },
+      el("h2", { text: b.titulo }), el("p", { text: b.desc }), el("p", { class: "lembrete", text: OSCAR.lembrete }),
+      cats,
+      acoes(() => go(S.step - 1), el("button", { class: "btn", type: "button", id: "next", onclick: () => go(S.step + 1), text: "Próximo" }))));
+  }
+
+  function mensagem() {
+    const L = ["🏆 *OSCAR DA FAMÍLIA 2026*", "*Indicações de " + S.nome + "*", ""];
+    BLOCOS.forEach(b => { L.push(b.emoji + " *" + b.titulo + "*"); b.cats.forEach(c => L.push("• " + c.titulo + ": " + (clean(S.resp[c.id]) || "—"))); L.push(""); });
+    const pq = String(S.porque || "").trim(); if (pq) L.push("💬 *Por quê:* " + pq, "");
+    L.push("🤫 Segredo da Academia");
+    return L.join("\n");
+  }
+
+  function revisao() {
+    const ta = el("textarea", { id: "porque", maxlength: "1500", placeholder: "Opcional", "aria-label": "Quer explicar alguma indicação?", oninput: e => { S.porque = e.target.value; save(); } });
+    ta.value = S.porque || "";
+    let total = 0, nCats = 0;
+    const rev = el("div", { class: "programa review" }, BLOCOS.map(b => [el("h4", { text: b.titulo }),
+      b.cats.map(c => { nCats++; const v = clean(S.resp[c.id]); if (v) total++;
+        return el("div", { class: "linha" }, el("b", { text: c.titulo }), el("i", { "aria-hidden": "true" }), el("span", { class: v ? "" : "vazio", text: v || "em branco" })); })]));
+    const err = el("div", { class: "err", role: "alert" });
+    const reserva = el("div", { class: "reserva hidden" },
+      el("p", { class: "nota", text: "Se não der certo de jeito nenhum, mande pelo WhatsApp:" }),
+      el("div", { class: "acoes so" }, el("a", { class: "link ouro", id: "wa", target: "_blank", rel: "noopener", href: "#",
+        onclick: e => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(mensagem()); }, text: "Mandar pelo WhatsApp" })));
+    const send = el("button", { class: "btn largo", type: "button", id: "send", text: "Enviar indicações" });
+    send.addEventListener("click", async () => {
+      if (total === 0 && !confirm("Você não indicou ninguém. Enviar mesmo assim?")) return;
+      if (enviados[S.nome] && S.enviadoComo !== S.nome &&
+          !confirm(S.nome + " já enviou indicações. Enviar de novo substitui as anteriores. Continuar?")) return;
+      send.disabled = true; send.textContent = "Guardando…"; err.textContent = "";
+      try {
+        const corpo = { tipo: "indicacoes", edicao: OSCAR.edicao, nome: S.nome, resp: {}, porque: String(S.porque || "").trim(), em: new Date().toISOString() };
+        BLOCOS.forEach(b => b.cats.forEach(c => corpo.resp[c.id] = clean(S.resp[c.id])));
+        await gravar(await idIndicacao(S.nome), await cifrar(corpo), false);
+        S.enviadoComo = S.nome; S.enviadoEm = Date.now(); save(); go(pos("fim"));
+      } catch (e) {
+        send.disabled = false; send.textContent = "Tentar de novo";
+        err.textContent = "Não consegui guardar agora. Confira a internet e toque em Tentar de novo.";
+        reserva.classList.remove("hidden");
+      }
+    });
+    app.replaceChildren(
+      el("section", { class: "sheet" },
+        el("h2", { text: "Quer explicar alguma indicação?" }),
+        el("p", { text: "Opcional. Se quiser, conte o porquê de alguma escolha. Ajuda a Academia na hora de montar os indicados." }), ta),
+      el("section", { class: "sheet" },
+        el("h2", { text: "Confira suas indicações" }),
+        el("p", { id: "contagem", text: S.nome + ", você indicou " + total + " de " + nCats + " categorias." }),
+        rev,
+        acoes(() => go(S.step - 1), send), err, reserva,
+        el("p", { class: "nota", text: "Suas indicações ficam guardadas em segredo para a contagem da Academia." })));
+  }
+
+  function fim() {
+    app.replaceChildren(el("section", { class: "sheet fim" }, estatueta(),
+      el("h2", { text: "Indicações guardadas" }),
+      el("p", { text: "A Academia agradece, " + S.nome + ". Agora é segredo até a grande noite." }),
+      el("p", { class: "nota", text: "Quer mudar alguma coisa? Volte, ajuste e envie de novo: vale a última versão." }),
+      el("div", { class: "acoes so" }, el("button", { class: "link ouro", type: "button", onclick: () => go(pos("rev")), text: "Voltar às indicações" })),
+      FIXO ? null : el("div", { class: "acoes so", style: "margin-top:0" }, el("button", { class: "link", type: "button", id: "reset", text: "Outra pessoa vai usar este celular",
+        onclick: () => { if (confirm("Apagar as indicações deste celular e começar do zero?")) { S = novo(); save(); render(); window.scrollTo(0, 0); } } }))));
+  }
+  render();
+}
+
+/* =====================================================================
+   FASE 2: votação da família (blocos; a Personalidade do Ano é no papel)
+   ===================================================================== */
+function faseVotacao(FIXO) {
+  const EXEMPLO = ["Indicado A", "Indicado B", "Indicado C"];
+  const blocos = BLOCOS.map(b => Object.assign({}, b, { cats: b.cats
+    .map(c => Object.assign({}, c, { indicados: PREVIA ? EXEMPLO.map(n => c.par ? n + " e par" : n) : (c.indicados || []).filter(Boolean) }))
+    .filter(c => c.indicados.length) })).filter(b => b.cats.length);
+  if (!blocos.length) return avisoFechado("A votação abre em breve", "Os indicados ainda estão sendo definidos. Volte neste mesmo link.");
+
+  const STORE = "oscar-familia-2026-votacao" + (TESTE ? "-teste" : "") + (PREVIA ? "-previa" : "");
+  const TOTAL = blocos.length + 2;
+  const novo = () => ({ step: 0, nome: "", voto: {}, slot: "" });
+  let S = novo();
+  try { const o = JSON.parse(localStorage.getItem(STORE) || "null"); if (o && typeof o === "object") S = Object.assign(S, o); } catch (e) {}
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} };
+  if (FIXO && !S.nome) S.nome = FIXO;
+  const go = step => { S.step = step; save(); render(); topo(); };
+  document.getElementById("sub").textContent = "Votação da família";
+  document.title = "Oscar da Família 2026 · Votação";
+
+  function render() {
+    progresso(S.step, TOTAL);
+    if (S.step === 0) return intro();
+    if (S.step === 1) return quem();
+    if (S.step < 2 + blocos.length) return bloco(blocos[S.step - 2]);
+    if (S.step === TOTAL) return revisao();
+    return fim();
+  }
+  const faixaPrevia = () => PREVIA ? el("p", { class: "previa", text: "Prévia da votação: os nomes são de exemplo e nada é guardado." }) : null;
+
+  function intro() {
+    app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
+      el("h2", { text: "Chegou a hora de votar" }),
+      el("p", { class: "lede", text: "A Academia escolheu os indicados de cada categoria. Agora quem decide é a família. Os vencedores só serão revelados na grande noite." }),
+      el("h3", { text: "Como votar" }),
+      lista(["Em cada categoria, toque no nome que você quer que ganhe.",
+        "Se não quiser votar em alguma categoria, é só deixar sem escolher.",
+        "Um voto por pessoa. Mudou de ideia? Abra o link de novo no mesmo celular e envie outra vez: vale o último.",
+        "A Personalidade do Ano não está aqui: ela é votada no papel, na noite da festa."]),
+      el("p", { class: "segredo", text: "Seu voto fica guardado em segredo até a contagem." }),
+      el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: S.nome ? "Continuar meu voto" : "Começar a votar" }))));
+  }
+
+  function quem() {
+    const err = el("div", { class: "err", role: "alert" });
+    const inp = el("input", { type: "text", id: "eleitor", autocomplete: "name", autocapitalize: "words", maxlength: "80", placeholder: "Nome e sobrenome",
+      oninput: e => { S.nome = e.target.value; save(); err.textContent = ""; } });
+    inp.value = S.nome || "";
+    app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
+      el("h2", { text: "Quem está votando?" }),
+      el("p", { text: "Escreva seu nome do jeito que a família te conhece. Ele serve só para contar um voto por pessoa." }),
+      el("div", { class: "cat" }, el("label", { for: "eleitor", text: "Seu nome" }), inp),
+      err,
+      acoes(() => go(0), el("button", { class: "btn", type: "button", id: "next", text: "Próximo",
+        onclick: () => { if (clean(S.nome).length < 2) { err.textContent = "Escreva seu nome para continuar."; return; } go(2); } }))));
+  }
+
+  function bloco(b) {
+    const cats = b.cats.map(c => {
+      const grupo = el("div", { class: "opcoes", role: "radiogroup", "aria-label": c.titulo }, c.indicados.map(n =>
+        el("button", { class: "opcao", type: "button", role: "radio", "aria-checked": String(S.voto[c.id] === n), "data-cat": c.id, "data-nome": n,
+          onclick: () => { S.voto[c.id] = S.voto[c.id] === n ? "" : n; save();
+            grupo.querySelectorAll(".opcao").forEach(o => o.setAttribute("aria-checked", String(S.voto[c.id] === o.dataset.nome))); } }, el("span", { text: n }))));
+      return el("div", { class: "cat" }, el("h3", { class: "cat-titulo", text: c.titulo }), el("span", { class: "hint", text: c.dica }), grupo);
+    });
+    app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
+      el("h2", { text: b.titulo }), el("p", { text: "Toque no nome para votar. Tocar de novo desmarca." }),
+      cats,
+      acoes(() => go(S.step - 1), el("button", { class: "btn", type: "button", id: "next", onclick: () => go(S.step + 1), text: "Próximo" }))));
+  }
+
+  function revisao() {
+    let total = 0, nCats = 0;
+    const rev = el("div", { class: "programa review" }, blocos.map(b => [el("h4", { text: b.titulo }),
+      b.cats.map(c => { nCats++; const v = c.indicados.includes(S.voto[c.id]) ? S.voto[c.id] : ""; if (v) total++;
+        return el("div", { class: "linha" }, el("b", { text: c.titulo }), el("i", { "aria-hidden": "true" }), el("span", { class: v ? "" : "vazio", text: v || "sem voto" })); })]));
+    const err = el("div", { class: "err", role: "alert" });
+    const send = el("button", { class: "btn largo", type: "button", id: "send", text: PREVIA ? "Enviar voto (prévia)" : "Enviar meu voto" });
+    send.addEventListener("click", async () => {
+      if (total === 0 && !confirm("Você não votou em nenhuma categoria. Enviar mesmo assim?")) return;
+      if (PREVIA) { S.enviadoEm = Date.now(); save(); return go(TOTAL + 1); }
+      send.disabled = true; send.textContent = "Guardando…"; err.textContent = "";
+      try {
+        const corpo = { tipo: "voto", edicao: OSCAR.edicao, nome: clean(S.nome), votos: {}, em: new Date().toISOString() };
+        blocos.forEach(b => b.cats.forEach(c => corpo.votos[c.id] = c.indicados.includes(S.voto[c.id]) ? S.voto[c.id] : ""));
+        const x = await cifrar(corpo);
+        if (S.slot) await gravar(S.slot, x, false);       // já votou neste celular: substitui
+        else {
+          let n = 1, r;
+          while ((r = await gravar(idVoto(n), x, true)) === "ocupado") { n++; if (n > 2000) throw new Error("sem vaga"); }
+          S.slot = idVoto(n);
+        }
+        S.enviadoEm = Date.now(); save(); go(TOTAL + 1);
+      } catch (e) {
+        send.disabled = false; send.textContent = "Tentar de novo";
+        err.textContent = "Não consegui guardar agora. Confira a internet e toque em Tentar de novo.";
+      }
+    });
+    app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
+      el("h2", { text: "Confira seu voto" }),
+      el("p", { id: "contagem", text: clean(S.nome) + ", você votou em " + total + " de " + nCats + " categorias." }),
+      rev, acoes(() => go(S.step - 1), send), err));
+  }
+
+  function fim() {
+    app.replaceChildren(el("section", { class: "sheet fim" }, estatueta(), faixaPrevia(),
+      el("h2", { text: PREVIA ? "Fim da prévia" : "Voto registrado" }),
+      el("p", { text: PREVIA ? "É assim que a família vai votar quando os indicados estiverem definidos." : "Obrigado, " + clean(S.nome) + ". Agora é esperar a grande noite." }),
+      el("p", { class: "nota", text: "Mudou de ideia? Volte, ajuste e envie de novo: vale o último voto deste celular." }),
+      el("div", { class: "acoes so" }, el("button", { class: "link ouro", type: "button", onclick: () => go(TOTAL), text: "Voltar ao meu voto" })),
+      el("div", { class: "acoes so", style: "margin-top:0" }, el("button", { class: "link", type: "button", id: "reset", text: "Outra pessoa vai votar neste celular",
+        onclick: () => { if (confirm("Começar um voto novo para outra pessoa? O voto já enviado continua valendo.")) { S = novo(); save(); render(); window.scrollTo(0, 0); } } }))));
+  }
+  render();
+}
+
+/* ---------- qual fase mostrar ---------- */
+nomeDoLink().catch(() => "").then(fixo => {
+  if (FASE === "indicacoes") faseIndicacoes(fixo);
+  else if (FASE === "votacao") faseVotacao(fixo);
+else if (FASE === "encerrado") avisoFechado("As indicações estão encerradas", "Obrigado, Academia. A votação abre em breve, neste mesmo link.");
+  else avisoFechado("A votação está encerrada", "Obrigado por votar. Os vencedores serão revelados na grande noite.");
+});
+})();
