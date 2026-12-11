@@ -15,67 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:ital,wght@0,600;0,800;1,500&display=swap" rel="stylesheet">
-<style>
-:root{--gold:#c9a34e;--gold2:#e8cf8a;--gold3:#f6e3a8;--golddk:#9a7a2e;--ink:#0b0a08;--panel:#16130e;--line:#3a3124;--cream:#f3ead6;--mut:#b9ae95}
-*{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;background:#070605}
-body{min-height:100vh;background:#070605 radial-gradient(ellipse 120% 900px at 50% 0%,#2a2318 0%,#100e0a 55%,#070605 100%) no-repeat;color:var(--cream);font:17px/1.5 "Lato",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom))}
-.wrap{max-width:620px;margin:0 auto}
-.serif{font-family:"Playfair Display",Georgia,serif}
-.hero{text-align:center;padding:22px 18px 26px;border:1.5px solid var(--gold);outline:1px solid #5d4c27;outline-offset:-8px;border-radius:4px;position:relative;overflow:hidden;
-  background:repeating-conic-gradient(from 0deg at 50% 125%,rgba(232,207,138,.05) 0deg 3deg,transparent 3deg 9deg),radial-gradient(ellipse at 50% 40%,#2c2518,#0e0c09 70%)}
-.statue{height:86px;display:block;margin:4px auto 10px;filter:drop-shadow(0 4px 14px rgba(201,163,78,.35))}
-.kick{font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold2)}
-h1{font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(36px,10vw,54px);line-height:1.02;margin:8px 0 6px;
-  background:linear-gradient(180deg,var(--gold3) 0%,#dcbc6c 45%,#a9822f 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.year{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:20px;color:var(--gold2)}
-.orn{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold);margin:12px 0 0;font-size:13px}
-.orn i{display:block;width:70px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
-.card{background:linear-gradient(180deg,#1a1610,#120f0b);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:4px;padding:18px 18px 20px;margin-top:16px}
-.card h2{font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:23px;color:var(--gold2);line-height:1.2;margin-bottom:6px}
-.card h3{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:16px 0 6px}
-.card p{color:#e6dcc4}
-.card ul{list-style:none;margin-top:4px}
-.card li{position:relative;padding-left:20px;margin:6px 0;color:#e6dcc4}
-.card li::before{content:"✦";position:absolute;left:0;top:1px;color:var(--gold);font-size:12px}
-.secret{margin-top:16px;padding:10px 12px;border:1px dashed #5d4c27;border-radius:4px;color:var(--gold2);font-size:15px;text-align:center}
-.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 20px;font:700 17px "Lato",system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;text-align:center;text-decoration:none;
-  background:linear-gradient(180deg,#f0d78f,#c9a34e 55%,#a9822f);color:#1a1408;box-shadow:0 4px 18px rgba(201,163,78,.25),inset 0 1px 0 rgba(255,255,255,.5)}
-.btn:active{transform:translateY(1px)}
-.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold);box-shadow:none}
-.btn.wa{background:linear-gradient(180deg,#3ad16f,#1fa855);color:#fff;box-shadow:0 4px 18px rgba(31,168,85,.3)}
-.row{display:flex;gap:10px;margin-top:18px}
-.row .btn{flex:1}
-.row .btn.ghost{flex:0 0 34%}
-.names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.name{border:1px solid var(--line);background:#0f0d0a;color:var(--cream);border-radius:6px;padding:14px 8px;font:600 18px "Playfair Display",Georgia,serif;cursor:pointer}
-.name[aria-pressed="true"]{border-color:var(--gold);background:linear-gradient(180deg,#3a2f1a,#221c12);color:var(--gold3);box-shadow:0 0 0 2px rgba(201,163,78,.35)}
-.prog{display:flex;gap:6px;margin:18px 2px 0}
-.prog span{flex:1;height:4px;border-radius:2px;background:#2b241a}
-.prog span.on{background:linear-gradient(90deg,#a9822f,var(--gold2))}
-.step-label{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);text-align:center;margin-top:10px}
-.cat{margin-top:16px;padding-top:14px;border-top:1px solid #2b241a}
-.cat:first-of-type{border-top:0;padding-top:4px}
-.cat label{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:20px;color:var(--gold3)}
-.cat .hint{display:block;color:var(--mut);font-size:15px;margin:2px 0 8px}
-input[type=text],textarea{width:100%;background:#0b0a08;border:1px solid #4a3e2a;border-radius:6px;color:var(--cream);font:17px "Lato",system-ui,sans-serif;padding:12px 13px;outline:none}
-input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,163,78,.2)}
-input::placeholder,textarea::placeholder{color:#6f6553}
-textarea{min-height:110px;resize:vertical}
-.remind{margin-top:10px;font-size:14px;color:var(--gold2);background:rgba(201,163,78,.08);border-left:2px solid var(--gold);padding:7px 10px;border-radius:0 4px 4px 0}
-.review{margin-top:8px}
-.review h4{font-family:"Playfair Display",Georgia,serif;color:var(--gold2);font-size:17px;margin:14px 0 4px}
-.review div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dotted #2f281d;font-size:15px}
-.review div b{font-weight:400;color:var(--mut)}
-.review div span{text-align:right;color:var(--cream)}
-.review div span.empty{color:#6f6553}
-.note{font-size:14px;color:var(--mut);text-align:center;margin-top:12px}
-.done{text-align:center}
-.done .big{font-size:54px;line-height:1;margin:6px 0}
-.err{color:#f0a39b;font-size:15px;margin-top:10px;text-align:center;min-height:1px}
-.hidden{display:none!important}
-footer{text-align:center;color:#6f6553;font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:26px}
-</style>
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <div class="wrap">
@@ -96,40 +36,14 @@ footer{text-align:center;color:#6f6553;font-size:12px;letter-spacing:.2em;text-t
   <footer>Oscar da Família · 2026</footer>
 </div>
 
+<script src="dados.js?v=2"></script>
 <script>
 (() => {
 "use strict";
-const ACADEMICOS = ["Gabriel", "Fernanda", "William", "Geovana", "Weslene", "Cristiane"];
-const LEMBRETE = "Lembrete: de preferência, indique alguém do seu núcleo.";
-const BLOCOS = [
-  { id: "primos", titulo: "Bloco dos Primos", emoji: "🌟",
-    desc: "Concorrem os primos e as primas, os netos do vô e da vó.",
-    cats: [
-      ["orgulho", "Orgulho do Ano", "O primo ou a prima que mais deu orgulho à família neste ano."],
-      ["comediante", "Comediante do Ano", "O primo ou a prima que mais fez a família rir."],
-      ["coringa", "Primo Coringa", "O primo ou a prima que topa tudo e se encaixa em qualquer turma."] ] },
-  { id: "escolha", titulo: "Família por Escolha", emoji: "🤝",
-    desc: "Concorrem os agregados e os amigos da família.",
-    cats: [
-      ["agregado", "Agregado do Ano", "O agregado ou a agregada que mais se enturmou com a família."],
-      ["sobrevivente", "Diploma de Sobrevivente", "O agregado ou a agregada que convive com a família há mais tempo (e sobreviveu!)."],
-      ["participacao", "Participação Especial", "O amigo ou a amiga que marcou o ano da família."],
-      ["sobrenome", "Sobrenome Honorário", "O amigo ou a amiga que já é da família."] ] },
-  { id: "tios", titulo: "Tios e Tias", emoji: "💃",
-    desc: "Concorrem os tios e as tias, e também os outros avós. (O vô e a vó ficam de fora: a noite reserva um momento só deles.)",
-    cats: [
-      ["valsa", "Pé de Valsa", "Quem não sai da pista de dança."],
-      ["causo", "Contador de Causo", "Quem conta as melhores histórias."],
-      ["massa", "Mão na Massa", "Quem mais ajuda as festas a acontecerem."] ] },
-  { id: "geral", titulo: "Geral", emoji: "🏆",
-    desc: "Aqui todo mundo concorre junto: primos, tios, agregados e amigos.",
-    cats: [
-      ["garfo", "Garfo de Ouro", "Quem nunca recusa uma repetida."],
-      ["casal", "Casal do Ano", "O casal que mais brilhou neste ano. Escreva os dois nomes.", "Os dois nomes"],
-      ["dupla", "Dupla Inseparável", "Duas pessoas que estão sempre juntas, sem ser casal. Escreva os dois nomes.", "Os dois nomes"],
-      ["superacao", "Superação do Ano", "Quem venceu um desafio grande neste ano."],
-      ["sumido", "Sumido do Ano", "Quem menos apareceu neste ano. É de brincadeira! 😄"] ] },
-];
+const OSCAR = window.OSCAR;
+const ACADEMICOS = OSCAR.academicos;
+const LEMBRETE = OSCAR.lembrete;
+const BLOCOS = OSCAR.blocos.map(b => Object.assign({}, b, { cats: b.cats.map(c => [c.id, c.titulo, c.dica, c.ph]) }));
 const STORE = "oscar-familia-2026-indicacoes";
 const TOTAL_STEPS = BLOCOS.length + 2; // nome + blocos + revisão
 
@@ -161,6 +75,7 @@ function renderProgress() {
 function go(step) { S.step = step; save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
 function render() {
+  if (OSCAR.fase !== "indicacoes") return renderFechado();
   renderProgress();
   if (S.step === 0) return renderIntro();
   if (S.step === 1) return renderNome();
@@ -281,6 +196,14 @@ function renderFim() {
     el("div", { class: "row" }, el("button", { class: "btn ghost", type: "button", id: "reset", style: "flex:1;border-color:#5d4c27;color:var(--mut)", text: "Outra pessoa vai usar este celular",
       onclick: () => { if (confirm("Apagar as indicações deste celular e começar do zero?")) { S = { step: 0, nome: "", resp: {}, porque: "" }; save(); render(); window.scrollTo(0, 0); } } }))
   ));
+}
+
+function renderFechado() {
+  prog.classList.add("hidden"); stepLabel.classList.add("hidden");
+  app.replaceChildren(el("section", { class: "card done" },
+    el("div", { class: "big", text: "🎬" }),
+    el("h2", { text: "As indicações estão encerradas" }),
+    el("p", { text: "Obrigado, Academia! A votação abre em breve, neste mesmo link." })));
 }
 
 render();
