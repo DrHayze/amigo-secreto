@@ -111,6 +111,12 @@ function faseIndicacoes(FIXO) {
 
   const pos = nome => ORDEM.indexOf(nome);
   function render() {
+    desenhar();
+    // versão de teste (?teste=1): aviso no topo de cada tela
+    const sec = TESTE && app.querySelector("section.sheet");
+    if (sec && !sec.querySelector(".previa")) sec.prepend(el("p", { class: "previa", text: "Versão de teste: pode preencher à vontade. Nada daqui entra na contagem de verdade." }));
+  }
+  function desenhar() {
     progresso(S.step, TOTAL);
     const tela = ORDEM[S.step];
     if (tela === "intro") return intro();
@@ -225,6 +231,7 @@ function faseIndicacoes(FIXO) {
       el("p", { text: "A Academia agradece, " + S.nome + ". Agora é segredo até a grande noite." }),
       el("p", { class: "nota", text: "Quer mudar alguma coisa? Volte, ajuste e envie de novo: vale a última versão." }),
       el("div", { class: "acoes so" }, el("button", { class: "link ouro", type: "button", onclick: () => go(pos("rev")), text: "Voltar às indicações" })),
+      TESTE ? el("div", { class: "acoes so", style: "margin-top:0" }, el("a", { class: "link ouro", id: "verVotacao", href: "?previa=votacao", text: "Ver como vai ser a votação" })) : null,
       FIXO ? null : el("div", { class: "acoes so", style: "margin-top:0" }, el("button", { class: "link", type: "button", id: "reset", text: "Outra pessoa vai usar este celular",
         onclick: () => { if (confirm("Apagar as indicações deste celular e começar do zero?")) { S = novo(); save(); render(); window.scrollTo(0, 0); } } }))));
   }
