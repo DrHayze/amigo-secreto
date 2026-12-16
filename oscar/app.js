@@ -162,7 +162,7 @@ function faseIndicacoes(FIXO) {
       const inp = el("input", { type: "text", id: "c_" + c.id, name: c.id, autocomplete: "off", autocapitalize: "words", maxlength: "120",
         placeholder: c.ph || "Nome", oninput: e => { S.resp[c.id] = e.target.value; save(); } });
       inp.value = S.resp[c.id] || "";
-      return el("div", { class: "cat" }, el("label", { for: "c_" + c.id, text: c.titulo }), el("span", { class: "hint", text: c.dica }), inp);
+      return el("div", { class: "cat" }, el("label", { for: "c_" + c.id, text: c.titulo }), el("span", { class: "hint", text: c.dica }), c.explica ? el("p", { class: "explica", text: c.explica }) : null, inp);
     });
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: b.titulo }), el("p", { text: b.desc }), el("p", { class: "lembrete", text: OSCAR.lembrete }),
@@ -295,7 +295,7 @@ function faseVotacao(FIXO) {
         el("button", { class: "opcao", type: "button", role: "radio", "aria-checked": String(S.voto[c.id] === n), "data-cat": c.id, "data-nome": n,
           onclick: () => { S.voto[c.id] = S.voto[c.id] === n ? "" : n; save();
             grupo.querySelectorAll(".opcao").forEach(o => o.setAttribute("aria-checked", String(S.voto[c.id] === o.dataset.nome))); } }, el("span", { text: n }))));
-      return el("div", { class: "cat" }, el("h3", { class: "cat-titulo", text: c.titulo }), el("span", { class: "hint", text: c.dica }), grupo);
+      return el("div", { class: "cat" }, el("h3", { class: "cat-titulo", text: c.titulo }), el("span", { class: "hint", text: c.dica }), c.explica ? el("p", { class: "explica", text: c.explica }) : null, grupo);
     });
     app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
       el("h2", { text: b.titulo }), el("p", { text: "Toque no nome para votar. Tocar de novo desmarca." }),

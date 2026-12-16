@@ -93,7 +93,8 @@ ul.losango li::before{content:"";position:absolute;left:3px;top:.62em;width:6px;
 .lembrete{margin-top:14px;font:italic 400 17px/1.4 var(--display);color:var(--ouro)}
 .cat{margin-top:26px}
 .cat label{display:block;font:500 23px/1.2 var(--display);color:var(--champanhe)}
-.cat .hint{display:block;color:var(--fumaca);font-size:15.5px;line-height:1.45;margin:3px 0 4px}
+.cat .hint{display:block;color:#ddd3bd;font-size:16px;line-height:1.45;margin:4px 0 6px}
+.cat .explica{color:var(--fumaca);font-size:15px;line-height:1.55;margin:0 0 6px;padding-left:12px;border-left:1px solid var(--linha);max-width:none}
 input[type=text]{width:100%;border:0;border-bottom:1px solid #5b4a2a;border-radius:0;background:transparent;
   color:var(--marfim);font:500 21px/1.3 var(--display);padding:10px 2px 8px;outline:none;transition:border-color .2s,box-shadow .2s}
 input[type=text]:focus{border-bottom-color:var(--champanhe);box-shadow:0 1px 0 0 var(--champanhe)}
