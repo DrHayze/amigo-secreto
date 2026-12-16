@@ -218,3 +218,16 @@ details.outro summary:hover{color:var(--champanhe)}
   background:var(--foil);background-size:220% 100%;background-position:30% 50%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .crono-caixa small{font:400 12.5px/1 var(--texto);letter-spacing:.08em;color:var(--fumaca)}
 @media (max-width:360px){.crono-caixa b{font-size:25px}}
+
+/* Selo de sigilo (indicações e votação) */
+.sigilo{position:relative;display:flex;align-items:flex-start;gap:14px;margin:20px 0 4px;padding:16px 16px 15px;border:1px solid var(--ouro);background:rgba(201,163,78,.06);text-align:left}
+.sigilo::before{content:"";position:absolute;inset:4px;border:1px solid var(--linha-fraca);pointer-events:none}
+.sigilo-icone{flex:0 0 auto;width:24px;height:28px;margin-top:2px;color:var(--ouro)}
+.sigilo-icone svg{display:block;width:100%;height:100%}
+.sigilo strong{display:block;font:500 21px/1.2 var(--display);color:var(--champanhe);margin-bottom:4px}
+.sigilo p{margin:0;font-size:15.5px;line-height:1.5;color:#ddd3bd}
+.sigilo.mini{align-items:center;padding:12px 14px;margin:18px 0 0}
+.sigilo.mini .sigilo-icone{width:19px;height:22px;margin-top:0}
+.sigilo.mini strong{font-size:18px;margin:0}
+.sigilo.mini p{font-size:14.5px}
+.fim .sigilo{max-width:380px;margin-left:auto;margin-right:auto}

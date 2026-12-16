@@ -91,6 +91,10 @@ function progresso(step, total) {
 const acoes = (voltar, avancar) => el("div", { class: "acoes" },
   el("button", { class: "link", type: "button", onclick: voltar, text: "Voltar" }), avancar);
 const lista = itens => el("ul", { class: "losango" }, itens.map(t => el("li", { text: t })));
+// selo de sigilo (cadeado art déco + título + texto)
+const CADEADO = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M6 12V8a6 6 0 0 1 12 0v4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2.5" y="12" width="19" height="14" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 16.5l2.2 2.2-2.2 2.2-2.2-2.2z" fill="currentColor"/></svg>';
+const sigilo = (titulo, texto, mini) => { const i = el("span", { class: "sigilo-icone" }); i.innerHTML = CADEADO;
+  return el("div", { class: "sigilo" + (mini ? " mini" : ""), role: "note" }, i, el("div", {}, el("strong", { text: titulo }), texto ? el("p", { text: texto }) : null)); };
 const BLOCOS = OSCAR.blocos;
 
 /* ---------- quem pode ser indicado (listas de nomes por turma) ---------- */
@@ -213,6 +217,7 @@ function faseIndicacoes(FIXO) {
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: FIXO ? FIXO + ", você agora faz parte da Academia da Família" : "Você agora faz parte da Academia da Família" }),
       el("p", { class: "lede", text: "Sua missão é indicar quem merece concorrer em cada categoria do Oscar da Família 2026. As indicações de vocês ajudam a montar a lista de indicados, e os vencedores só serão revelados na grande noite." }),
+      sigilo("Indicações sigilosas", "Ninguém da Academia vê as indicações dos outros. Na votação, a família só conhece os finalistas, sem saber quem indicou quem."),
       el("h3", { text: "O que é um núcleo" }),
       el("p", { text: "Cada um dos 5 filhos da vó forma um núcleo, junto com a própria família: cônjuge, filhos, netos e agregados da casa." }),
       el("h3", { text: "Como indicar" }),
@@ -427,12 +432,13 @@ function faseVotacao(FIXO) {
     app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
       el("h2", { text: "Chegou a hora de votar" }),
       el("p", { class: "lede", text: "A Academia escolheu os indicados de cada categoria. Agora quem decide é a família. Os vencedores só serão revelados na grande noite." }),
+      sigilo("Voto secreto", "Ninguém vai saber em quem você votou, nem os organizadores. A contagem mostra só o total de votos de cada indicado."),
       el("h3", { text: "Como votar" }),
       lista(["Em cada categoria, toque no nome que você quer que ganhe.",
         "Se não quiser votar em alguma categoria, é só deixar sem escolher.",
         "Um voto por pessoa. Mudou de ideia? Abra o link de novo no mesmo celular e envie outra vez: vale o último.",
         "A Personalidade do Ano não está aqui: ela é votada no papel, na noite da festa."]),
-      el("p", { class: "segredo", text: "Seu voto fica guardado em segredo até a contagem." }),
+      el("p", { class: "segredo", text: "Vote com o coração: ninguém vai saber em quem você votou." }),
       el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: S.nome ? "Continuar meu voto" : "Começar a votar" }))));
   }
 
@@ -443,7 +449,7 @@ function faseVotacao(FIXO) {
     inp.value = S.nome || "";
     app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
       el("h2", { text: "Quem está votando?" }),
-      el("p", { text: "Escreva seu nome do jeito que a família te conhece. Ele serve só para contar um voto por pessoa." }),
+      el("p", { text: "Escreva seu nome do jeito que a família te conhece. Ele serve só para contar um voto por pessoa e nunca aparece junto do seu voto." }),
       el("div", { class: "cat" }, el("label", { for: "eleitor", text: "Seu nome" }), inp),
       err,
       acoes(() => go(0), el("button", { class: "btn", type: "button", id: "next", text: "Próximo",
@@ -494,13 +500,14 @@ function faseVotacao(FIXO) {
     app.replaceChildren(el("section", { class: "sheet" }, faixaPrevia(),
       el("h2", { text: "Confira seu voto" }),
       el("p", { id: "contagem", text: clean(S.nome) + ", você votou em " + total + " de " + nCats + " categorias." }),
-      rev, acoes(() => go(S.step - 1), send), err));
+      rev, sigilo("Voto secreto", "Ninguém vai saber em quem você votou.", true), acoes(() => go(S.step - 1), send), err));
   }
 
   function fim() {
     app.replaceChildren(el("section", { class: "sheet fim" }, estatueta(), faixaPrevia(),
       el("h2", { text: PREVIA ? "Fim da prévia" : "Voto registrado" }),
       el("p", { text: PREVIA ? "É assim que a família vai votar quando os indicados estiverem definidos." : "Obrigado, " + clean(S.nome) + ". Agora é esperar a grande noite." }),
+      sigilo("Voto secreto", "Ninguém vai saber em quem você votou.", true),
       el("p", { class: "nota", text: "Mudou de ideia? Volte, ajuste e envie de novo: vale o último voto deste celular." }),
       el("div", { class: "acoes so" }, el("button", { class: "link ouro", type: "button", onclick: () => go(TOTAL), text: "Voltar ao meu voto" })),
       el("div", { class: "acoes so", style: "margin-top:0" }, el("button", { class: "link", type: "button", id: "reset", text: "Outra pessoa vai votar neste celular",
