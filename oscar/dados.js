@@ -15,9 +15,18 @@ window.OSCAR = {
     "90736ea164aa43bb6e8cfd2e": "Cristiane",
   },
   lembrete: "Lembrete: de preferência, indique alguém do seu núcleo.",
+  // Quem pode ser indicado: nomes de cada turma (o Eduardo manda). Enquanto as listas estiverem vazias,
+  // a aba "Quem pode ser indicado" e os atalhos de nomes não aparecem no site.
+  turmas: {
+    primos:    { titulo: "Primos e primas", nomes: [] },
+    tios:      { titulo: "Tios e tias", nomes: [] },
+    agregados: { titulo: "Agregados", nomes: [] },
+    amigos:    { titulo: "Amigos da família", nomes: [] },
+  },
+  // "podem" (no bloco ou na categoria) diz de quais turmas saem os nomes que podem ser indicados.
   // Em cada categoria, "indicados" recebe os finalistas quando a votação abrir.
   blocos: [
-    { id: "primos", titulo: "Bloco dos Primos", emoji: "🌟",
+    { id: "primos", titulo: "Bloco dos Primos", emoji: "🌟", podem: ["primos"],
       desc: "Concorrem os primos e as primas, os netos do vô e da vó.",
       cats: [
         { id: "orgulho", titulo: "Orgulho do Ano", dica: "O primo ou a prima que mais deu orgulho à família neste ano.", explica: "Pense no que aconteceu em 2026: formatura, aprovação na escola, no vestibular ou num concurso, emprego novo, promoção, medalha no esporte, um projeto que deu certo ou uma atitude bonita que todo mundo comentou. Vale conquista grande ou pequena. O que conta é o quanto a família vibrou junto.", indicados: [] },
@@ -27,19 +36,19 @@ window.OSCAR = {
     { id: "escolha", titulo: "Família por Escolha", emoji: "🤝",
       desc: "Concorrem os agregados e os amigos da família.",
       cats: [
-        { id: "agregado", titulo: "Agregado do Ano", dica: "Quem entrou na família pelo casamento ou namoro e mais se enturmou neste ano.", explica: "Concorrem genros, noras, cunhados, maridos, esposas, namorados e namoradas. Vence quem em 2026 mais virou \"de casa\": aparece nos encontros, participa do grupo, já entende as piadas internas e ajuda quando precisa. Amigos que não são parentes não entram aqui: eles concorrem nas duas categorias seguintes.", indicados: [] },
-        { id: "participacao", titulo: "Participação Especial", dica: "O amigo ou a amiga da família que marcou o ano de 2026.", explica: "Para amigos que não são parentes. Este prêmio olha só para 2026: vale quem fez algo marcante neste ano, como aparecer num momento importante, ajudar numa hora difícil ou animar uma festa. Pode ganhar até quem conheceu a família há pouco. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se não, é aqui. Se sim, é Sobrenome Honorário.", indicados: [] },
-        { id: "sobrenome", titulo: "Sobrenome Honorário", dica: "O amigo ou a amiga de longa data que já é da família.", explica: "Para amigos que não são parentes. Este prêmio olha a história toda, não só 2026: é de quem está há tantos anos por perto que ninguém mais lembra que não é parente, tem lugar garantido na mesa e é chamado para tudo. O que aconteceu neste ano não conta. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se sim, é aqui. Se não, é Participação Especial.", indicados: [] },
+        { id: "agregado", titulo: "Agregado do Ano", podem: ["agregados"], dica: "Quem entrou na família pelo casamento ou namoro e mais se enturmou neste ano.", explica: "Concorrem genros, noras, cunhados, maridos, esposas, namorados e namoradas. Vence quem em 2026 mais virou \"de casa\": aparece nos encontros, participa do grupo, já entende as piadas internas e ajuda quando precisa. Amigos que não são parentes não entram aqui: eles concorrem nas duas categorias seguintes.", indicados: [] },
+        { id: "participacao", titulo: "Participação Especial", podem: ["amigos"], dica: "O amigo ou a amiga da família que marcou o ano de 2026.", explica: "Para amigos que não são parentes. Este prêmio olha só para 2026: vale quem fez algo marcante neste ano, como aparecer num momento importante, ajudar numa hora difícil ou animar uma festa. Pode ganhar até quem conheceu a família há pouco. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se não, é aqui. Se sim, é Sobrenome Honorário.", indicados: [] },
+        { id: "sobrenome", titulo: "Sobrenome Honorário", podem: ["amigos"], dica: "O amigo ou a amiga de longa data que já é da família.", explica: "Para amigos que não são parentes. Este prêmio olha a história toda, não só 2026: é de quem está há tantos anos por perto que ninguém mais lembra que não é parente, tem lugar garantido na mesa e é chamado para tudo. O que aconteceu neste ano não conta. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se sim, é aqui. Se não, é Participação Especial.", indicados: [] },
       ] },
-    { id: "tios", titulo: "Tios e Tias", emoji: "💃",
+    { id: "tios", titulo: "Tios e Tias", emoji: "💃", podem: ["tios"],
       desc: "Concorrem os tios e as tias. (O vô e a vó ficam de fora: a noite reserva um momento só deles.)",
       cats: [
         { id: "valsa", titulo: "Pé de Valsa", dica: "Quem não sai da pista de dança.", explica: "É quem puxa todo mundo para dançar, conhece todos os passos (ou inventa os seus) e só sai da pista quando a música acaba. Vale dançar bem ou só animar muito: o prêmio é para quem mais anima a pista nas festas da família.", indicados: [] },
         { id: "causo", titulo: "Contador de Causo", dica: "Quem conta as melhores histórias.", explica: "Os causos de antigamente, as lembranças da família, as aventuras de viagem, aquela história que todo mundo já ouviu e mesmo assim pede para contar de novo. Vale história verdadeira ou um pouco aumentada: o que importa é prender a roda inteira até o final.", indicados: [] },
-        { id: "massa", titulo: "Mão na Massa", dica: "Quem faz a melhor comida da família, depois da vó (ela fica fora de concurso).", explica: "Pense em quem cozinha o prato que todo mundo espera nos almoços e nas festas: o doce que acaba primeiro, o tempero que ninguém consegue copiar, a receita que todo mundo pede. Escreva o nome e o prato que faz essa pessoa merecer o prêmio.", ph: "Ex.: Tia Fulana, pelo pudim", indicados: [] },
+        { id: "massa", titulo: "Mão na Massa", prato: true, dica: "Quem faz a melhor comida da família, depois da vó (ela fica fora de concurso).", explica: "Pense em quem cozinha o prato que todo mundo espera nos almoços e nas festas: o doce que acaba primeiro, o tempero que ninguém consegue copiar, a receita que todo mundo pede. Escreva o nome e o prato que faz essa pessoa merecer o prêmio.", ph: "Ex.: Tia Fulana, pelo pudim", indicados: [] },
         { id: "brasa", titulo: "Mestre da Brasa", dica: "Quem faz o melhor churrasco da família.", explica: "É quem acerta o ponto da carne, cuida da churrasqueira o dia inteiro sem reclamar e não deixa faltar nada no prato de ninguém. Se quiser, escreva também a especialidade da pessoa: picanha, costela, linguiça, pão de alho...", ph: "Nome (e a especialidade, se quiser)", indicados: [] },
       ] },
-    { id: "geral", titulo: "Geral", emoji: "🏆",
+    { id: "geral", titulo: "Geral", emoji: "🏆", podem: ["primos", "tios", "agregados", "amigos"],
       desc: "Aqui todo mundo concorre junto: primos, tios, agregados e amigos.",
       cats: [
         { id: "garfo", titulo: "Garfo de Ouro", dica: "Quem nunca recusa uma repetida.", explica: "O primeiro da fila do almoço, o último a sair da mesa, quem sempre acha espaço para mais um pedaço de sobremesa. É uma homenagem carinhosa a quem mais aproveita (e elogia) a comida da família.", indicados: [] },

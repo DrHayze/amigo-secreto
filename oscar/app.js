@@ -87,6 +87,38 @@ const acoes = (voltar, avancar) => el("div", { class: "acoes" },
 const lista = itens => el("ul", { class: "losango" }, itens.map(t => el("li", { text: t })));
 const BLOCOS = OSCAR.blocos;
 
+/* ---------- quem pode ser indicado (listas de nomes por turma) ---------- */
+const TURMAS = OSCAR.turmas || {};
+const podem = (b, c) => c.podem || b.podem || [];
+const nomesDe = ts => [...new Set(ts.flatMap(t => (TURMAS[t] && TURMAS[t].nomes) || []).map(clean).filter(Boolean))]
+  .sort((x, y) => x.localeCompare(y, "pt-BR"));
+const TEM_LISTA = Object.values(TURMAS).some(t => (t.nomes || []).some(n => clean(n)));
+const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
+const botaoLista = (texto, classe) => TEM_LISTA ? el("button", { class: "link ouro ver-lista" + (classe ? " " + classe : ""), type: "button", onclick: abrirLista, text: texto }) : null;
+function abrirLista() {
+  const todas = Object.keys(TURMAS).filter(t => nomesDe([t]).length);
+  const secao = b => {
+    const grupos = [];
+    b.cats.forEach(c => { const ts = podem(b, c), k = ts.join(","); let g = grupos.find(x => x.k === k); if (!g) grupos.push(g = { k, ts, cats: [] }); g.cats.push(c.titulo); });
+    return el("section", { class: "lista-bloco" }, el("h3", { text: b.titulo }), grupos.map(g => {
+      const nomes = nomesDe(g.ts), todos = todas.length > 1 && todas.every(t => g.ts.includes(t));
+      return el("div", { class: "lista-grupo" }, el("p", { class: "lista-cats", text: juntar(g.cats) }),
+        todos ? el("p", { class: "lista-todos", text: "Todo mundo das listas acima pode ser indicado aqui." })
+          : nomes.length ? el("ul", { class: "lista-n" }, nomes.map(n => el("li", { text: n })))
+          : el("p", { class: "nota", text: "Lista ainda não definida." }));
+    }));
+  };
+  const d = el("dialog", { class: "lista-nomes", "aria-label": "Quem pode ser indicado" },
+    el("div", { class: "lista-topo" }, el("h2", { text: "Quem pode ser indicado" }),
+      el("button", { class: "link", type: "button", text: "Fechar", onclick: () => d.close() })),
+    el("p", { class: "nota", text: "O vô e a vó não entram: eles têm um momento só deles na noite." }),
+    BLOCOS.map(secao),
+    el("div", { class: "acoes so" }, el("button", { class: "btn", type: "button", text: "Voltar às indicações", onclick: () => d.close() })));
+  d.addEventListener("close", () => d.remove());
+  document.body.append(d);
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+}
+
 function avisoFechado(titulo, texto) {
   progresso(0, 0);
   app.replaceChildren(el("section", { class: "sheet fim" }, estatueta(), el("h2", { text: titulo }), el("p", { text: texto })));
@@ -137,7 +169,8 @@ function faseIndicacoes(FIXO) {
         "Mas, de preferência, indique pessoas do seu próprio núcleo: ninguém conhece melhor a sua turma do que você.",
         "Um nome por categoria. No Casal do Ano e na Dupla Inseparável, escreva os dois nomes. Na Mão na Massa, escreva o nome e o prato.",
         "Se ninguém combinar com a categoria, pode deixar em branco.",
-        "O vô e a vó não entram nas indicações: eles têm um momento só deles na noite."]),
+        "O vô e a vó não entram nas indicações: eles têm um momento só deles na noite."].concat(TEM_LISTA ? ["Na dúvida sobre quem pode concorrer em cada categoria, veja a lista abaixo. Em cada categoria também dá para tocar no nome em vez de digitar."] : [])),
+      botaoLista("Ver quem pode ser indicado"),
       el("p", { class: "segredo", text: "Tudo aqui é segredo da Academia. Não conte suas indicações pra ninguém." }),
       el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: Object.values(S.resp).some(v => clean(v)) ? "Continuar minhas indicações" : "Começar as indicações" }))));
   }
@@ -168,10 +201,27 @@ function faseIndicacoes(FIXO) {
       const inp = el("input", { type: "text", id: "c_" + c.id, name: c.id, autocomplete: "off", autocapitalize: "words", maxlength: "120",
         placeholder: c.ph || "Nome", oninput: e => { S.resp[c.id] = e.target.value; save(); } });
       inp.value = S.resp[c.id] || "";
-      return el("div", { class: "cat" }, el("label", { for: "c_" + c.id, text: c.titulo }), el("span", { class: "hint", text: c.dica }), c.explica ? el("p", { class: "explica", text: c.explica }) : null, inp);
+      const nomes = nomesDe(podem(b, c));
+      let chips = null;
+      const marcar = () => { if (!chips) return; const v = clean(inp.value).toLowerCase().split(/\s+e\s+|,/).map(clean);
+        chips.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(v.includes(x.dataset.nome.toLowerCase())))); };
+      const escolher = n => {
+        let v = clean(inp.value);
+        if (c.par) v = !v || /\se\s/.test(v) ? n : (v.toLowerCase() === n.toLowerCase() ? v : v + " e " + n);
+        else v = c.prato ? n + ", " : n;
+        inp.value = v; S.resp[c.id] = v; save(); marcar();
+        if (c.prato) { inp.focus(); try { inp.setSelectionRange(v.length, v.length); } catch (e) {} }
+      };
+      if (nomes.length) chips = el("div", { class: "chips" }, nomes.map(n => el("button", { class: "chip", type: "button", "data-nome": n, "aria-pressed": "false", text: n, onclick: () => escolher(n) })));
+      inp.addEventListener("input", marcar);
+      const quem = chips ? el("details", { class: "quem" }, el("summary", { text: "Quem pode ser indicado (" + nomes.length + ")" }),
+        c.par ? el("p", { class: "nota", text: "Toque em um nome e depois no outro." }) : c.prato ? el("p", { class: "nota", text: "Toque no nome e depois escreva o prato." }) : null, chips) : null;
+      marcar();
+      return el("div", { class: "cat" }, el("label", { for: "c_" + c.id, text: c.titulo }), el("span", { class: "hint", text: c.dica }), c.explica ? el("p", { class: "explica", text: c.explica }) : null, inp, quem);
     });
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: b.titulo }), el("p", { text: b.desc }), el("p", { class: "lembrete", text: OSCAR.lembrete }),
+      botaoLista("Ver a lista completa de quem pode ser indicado", "pequeno"),
       cats,
       acoes(() => go(S.step - 1), el("button", { class: "btn", type: "button", id: "next", onclick: () => go(S.step + 1), text: "Próximo" }))));
   }
