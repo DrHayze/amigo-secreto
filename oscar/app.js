@@ -217,7 +217,7 @@ function faseIndicacoes(FIXO) {
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: FIXO ? FIXO + ", você agora faz parte da Academia da Família" : "Você agora faz parte da Academia da Família" }),
       el("p", { class: "lede", text: "Sua missão é indicar quem merece concorrer em cada categoria do Oscar da Família 2026. As indicações de vocês ajudam a montar a lista de indicados, e os vencedores só serão revelados na grande noite." }),
-      sigilo("Indicações sigilosas", "Ninguém da Academia vê as indicações dos outros. Na votação, a família só conhece os finalistas, sem saber quem indicou quem."),
+      sigilo("Indicações sigilosas", "Ninguém vai saber quem você indicou, nem os organizadores. O placar só abre quando as indicações terminam, e a família conhece só os finalistas."),
       el("h3", { text: "O que é um núcleo" }),
       el("p", { text: "Cada um dos 5 filhos da vó forma um núcleo, junto com a própria família: cônjuge, filhos, netos e agregados da casa." }),
       el("h3", { text: "Como indicar" }),
@@ -346,7 +346,7 @@ function faseIndicacoes(FIXO) {
       semPrato.length ? el("p", { text: "Na Mão na Massa, falta o prato de " + juntar(semPrato) + "." }) : null) : null;
     const err = el("div", { class: "err", role: "alert" });
     const reserva = el("div", { class: "reserva hidden" },
-      el("p", { class: "nota", text: "Se não der certo de jeito nenhum, mande pelo WhatsApp:" }),
+      el("p", { class: "nota", text: "Se não der certo de jeito nenhum, dá para mandar pelo WhatsApp. Só que aí quem receber vai ver suas indicações." }),
       el("div", { class: "acoes so" }, el("a", { class: "link ouro", id: "wa", target: "_blank", rel: "noopener", href: "#",
         onclick: e => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(mensagem()); }, text: "Mandar pelo WhatsApp" })));
     const send = el("button", { class: "btn largo", type: "button", id: "send", text: "Enviar indicações" });

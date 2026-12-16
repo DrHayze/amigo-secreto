@@ -1,7 +1,7 @@
 /* Painel do organizador do Oscar da Família 2026.
    Abre com o código do link secreto (#código). O código destrava a chave do painel (painel-chave.js),
    que lê os envios no formato o2. Envios antigos (o1) só a contagem do Claude abre.
-   Na votação, o painel mostra só os totais e quem votou: o voto de cada pessoa é secreto. */
+   Sigilo: mostra quem já enviou/votou, nunca quem indicou quem nem o voto de cada um; placar e totais só depois que a fase fecha. */
 (() => {
 "use strict";
 const OSCAR = window.OSCAR, CHAVE = window.PAINEL_CHAVE;
@@ -32,7 +32,6 @@ const maxDe = c => c.escolhas || OSCAR.escolhas || 1;
 const finalistasDe = c => c.finalistas || OSCAR.finalistas || 3;
 // "Ana e Pedro" e "Pedro e Ana" são o mesmo par
 const chaveDe = (nome, par) => par ? clean(nome).split(/\s+e\s+|\s*[&\/,+]\s*/i).map(norm).filter(Boolean).sort().join(" & ") : norm(nome);
-const comPrato = (c, f, n) => { const p = c.prato && clean(((f.extra || {})[c.id] || {})[n]); return p ? n + " (" + p + ")" : n; };
 const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const B32 = "abcdefghijklmnopqrstuvwxyz234567";
 function deBase32(s) {
@@ -114,7 +113,7 @@ function marcarFinalistas(r, N) {
 }
 
 /* ---------- telas ---------- */
-const S = { aba: "indicacoes", visao: "categoria", teste: false };
+const S = { aba: "indicacoes", teste: false };
 function pedirCodigo(erro) {
   const inp = el("input", { type: "text", id: "codigo", autocomplete: "off", autocapitalize: "none", spellcheck: "false", placeholder: "Código do painel" });
   const lembrar = el("input", { type: "checkbox", id: "lembrar", checked: "" });
@@ -145,43 +144,52 @@ function painel() {
     .catch(e => conteudo.replaceChildren(el("div", { class: "err", role: "alert", text: "Não consegui ler o banco agora (" + e.message + "). Confira a internet e toque em Atualizar." })));
 }
 
+// Sigilo (pedido do Eduardo, 16/dez): ninguém sabe quem indicou quem nem em quem cada um votou, nem o organizador.
+// Por isso o painel não mostra a ficha de ninguém e o placar só abre quando a fase termina: se abrisse durante,
+// daria para deduzir o voto de cada um pela ordem dos envios. Os testes (?teste=1) aparecem na hora.
+const indicacoesAbertas = () => OSCAR.fase === "indicacoes" && !(OSCAR.prazo && Date.now() >= Date.parse(OSCAR.prazo));
+const votacaoAberta = () => OSCAR.fase === "votacao";
+const travado = (titulo, texto) => el("div", { class: "trava" }, el("strong", { text: titulo }), el("p", { text: texto }));
+
 async function telaIndicacoes(box) {
   const fichas = await lerIndicacoes(S.teste);
   const ok = fichas.filter(f => f.f), cats = OSCAR.blocos.flatMap(b => b.cats);
   const linhaStatus = f => el("li", {},
     el("span", { text: f.nome }),
-    f.f ? el("span", { class: "q ok", text: "enviou " + hora(f.t) + " · " + cats.filter(c => valores((f.f.resp || {})[c.id]).length).length + " de " + cats.length })
-      : f.antigo ? el("span", { class: "q velha", text: "enviou " + hora(f.t) + ", antes do painel: peça para reenviar pelo link" })
+    f.f ? el("span", { class: "q ok", text: "enviou " + hora(f.t) + " · " + cats.filter(c => valores((f.f.resp || {})[c.id]).length).length + " de " + cats.length + " categorias" })
+      : f.antigo ? el("span", { class: "q velha", text: "enviou antes do painel: peça para reenviar pelo link" })
       : f.erro ? el("span", { class: "q velha", text: "ficha ilegível" })
       : el("span", { class: "q", text: "ainda não enviou" }));
-  const visao = (id, txt) => el("button", { type: "button", "aria-pressed": String(S.visao === id), onclick: () => { S.visao = id; painel(); }, text: txt });
   const partes = [
-    el("h2", { text: ok.length + " de " + OSCAR.academicos.length + " acadêmicos com ficha aberta" }),
+    el("h2", { text: ok.length + " de " + OSCAR.academicos.length + " acadêmicos enviaram" }),
     el("ul", { class: "status" }, fichas.map(linhaStatus)),
-    el("div", { class: "abas", style: "margin-top:22px", role: "group", "aria-label": "Organizar" }, visao("categoria", "Por categoria"), visao("academico", "Por acadêmico")),
   ];
-  if (S.visao === "categoria") partes.push(el("p", { class: "nota", style: "text-align:left", text: "Em cada categoria, os " + (OSCAR.finalistas || 3) + " mais citados viram finalistas (nas categorias com pouca gente, 3). Se houver empate na linha de corte, ele aparece marcado: aí a decisão é sua." }));
-  if (S.visao === "categoria") {
-    OSCAR.blocos.forEach(b => {
-      partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
-      b.cats.forEach(c => {
-        const N = finalistasDe(c);
-        const r = marcarFinalistas(apurar(ok.flatMap(f => valores((f.f.resp || {})[c.id]).map(n => ({ quem: f.nome, nome: n, prato: ((f.f.extra || {})[c.id] || {})[n] }))), c.par), N);
-        partes.push(el("div", { class: "cat-p" }, el("h4", {}, c.titulo, el("small", { class: "qtd", text: N + " finalistas" })),
-          el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" + (x.final ? " finalista" : "") + (x.empate ? " no-corte" : "") },
-            el("span", { class: "nome" }, x.nome, x.final ? el("span", { class: "selo", text: "finalista" }) : null, x.empate ? el("span", { class: "empate", text: "empate no corte" }) : null),
-            el("span", { class: "n", text: x.n + (x.n === 1 ? " indicação" : " indicações") }),
-            el("span", { class: "por", text: "por " + juntar(x.quem.map(q => x.pratos[q] ? q + " (" + x.pratos[q] + ")" : q)) })))
-            : el("p", { class: "vazio", text: "Ninguém indicado ainda." }))));
-      });
-    });
-  } else {
-    if (!ok.length) partes.push(el("p", { class: "nota", text: "Nenhuma ficha aberta ainda." }));
-    ok.forEach(f => partes.push(el("div", { class: "ficha cat-p" }, el("h4", { text: f.nome }),
-      el("p", { class: "nota", style: "text-align:left;margin:0", text: "Enviou " + hora(f.t) }),
-      el("dl", {}, OSCAR.blocos.map(b => b.cats.map(c => [el("dt", { text: c.titulo }), el("dd", { text: valores((f.f.resp || {})[c.id]).map(n => comPrato(c, f.f, n)).join(", ") || "em branco" })]))),
-      clean(f.f.porque) ? el("p", { class: "porque", text: "Por quê: " + clean(f.f.porque) }) : null)));
+  if (!S.teste && indicacoesAbertas()) {
+    partes.push(travado("O placar abre quando as indicações terminarem",
+      (OSCAR.prazo ? "Ou seja, no fim do prazo. " : "Quando todos tiverem enviado, peça para encerrar as indicações. ") +
+      "Até lá, nem você vê o que cada um indicou: se o placar fosse abrindo, daria para descobrir a indicação de cada acadêmico pela ordem dos envios."));
+    return box.replaceChildren(...partes);
   }
+  partes.push(el("p", { class: "nota", style: "text-align:left", text: "Em cada categoria, os " + (OSCAR.finalistas || 3) + " mais citados viram finalistas (nas categorias com pouca gente, 3). Se houver empate na linha de corte, ele aparece marcado: aí a decisão é sua. Quem indicou quem não aparece em lugar nenhum." }));
+  OSCAR.blocos.forEach(b => {
+    partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
+    b.cats.forEach(c => {
+      const N = finalistasDe(c);
+      const r = marcarFinalistas(apurar(ok.flatMap(f => valores((f.f.resp || {})[c.id]).map(n => ({ quem: f.nome, nome: n, prato: ((f.f.extra || {})[c.id] || {})[n] }))), c.par), N);
+      const pratos = x => [...new Set(Object.values(x.pratos))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      partes.push(el("div", { class: "cat-p" }, el("h4", {}, c.titulo, el("small", { class: "qtd", text: N + " finalistas" })),
+        el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" + (x.final ? " finalista" : "") + (x.empate ? " no-corte" : "") },
+          el("span", { class: "nome" }, x.nome, x.final ? el("span", { class: "selo", text: "finalista" }) : null, x.empate ? el("span", { class: "empate", text: "empate no corte" }) : null),
+          el("span", { class: "n", text: x.n + (x.n === 1 ? " indicação" : " indicações") }),
+          pratos(x).length ? el("span", { class: "por", text: (c.prato === true ? "Pratos citados: " : "Especialidades citadas: ") + juntar(pratos(x)) }) : null))
+          : el("p", { class: "vazio", text: "Ninguém indicado." }))));
+    });
+  });
+  // os porquês aparecem sem o nome de quem escreveu, em ordem alfabética
+  const pqs = ok.map(f => clean(f.f.porque)).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (pqs.length) partes.push(el("h3", { text: "Porquês da Academia", style: "margin-top:26px" }),
+    el("p", { class: "nota", style: "text-align:left;margin-top:0", text: "Sem o nome de quem escreveu." }),
+    el("ul", { class: "porques" }, pqs.map(t => el("li", { text: t }))));
   box.replaceChildren(...partes);
 }
 
@@ -199,6 +207,11 @@ async function telaVotacao(box) {
     el("h2", { text: validos.length + (validos.length === 1 ? " pessoa votou" : " pessoas votaram") }),
     el("p", { class: "nota", style: "text-align:left", text: "Votaram: " + juntar(validos.map(v => clean(v.nome)).sort((a, b) => a.localeCompare(b, "pt-BR"))) + ". Se a mesma pessoa votou duas vezes, vale o último voto. O voto de cada um é secreto: aqui aparecem só os totais." }),
   ];
+  if (!S.teste && votacaoAberta()) {
+    partes.push(travado("Os totais aparecem quando a votação fechar",
+      "Até lá você vê só quem já votou. Se os totais fossem aparecendo, daria para descobrir o voto de cada pessoa pela ordem em que votaram. Quando quiser fechar, é só pedir."));
+    return box.replaceChildren(...partes);
+  }
   OSCAR.blocos.forEach(b => {
     partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
     b.cats.forEach(c => {
