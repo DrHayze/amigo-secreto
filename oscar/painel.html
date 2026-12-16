@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060504">
+<title>Oscar da Família 2026 · Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=7">
+<style>
+/* Painel do organizador: mesmo visual do site, com abas e placar */
+.hero.mini{padding:22px 18px 20px}
+.hero.mini h1{font-size:clamp(34px,9vw,46px)}
+.abas{display:flex;gap:0;margin:0 0 16px;border:1px solid var(--linha)}
+.abas button{flex:1;appearance:none;cursor:pointer;background:transparent;border:0;border-right:1px solid var(--linha);padding:12px 8px;font:500 15.5px/1.1 var(--texto);color:var(--fumaca)}
+.abas button:last-child{border-right:0}
+.abas button[aria-pressed="true"]{background:var(--foil);background-size:300% 100%;background-position:42% 0;color:#1c1508}
+.barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 14px}
+.barra label{display:inline-flex;align-items:center;gap:8px;color:var(--fumaca);font-size:15px;cursor:pointer}
+.barra input{accent-color:var(--ouro);width:18px;height:18px}
+.status{list-style:none;margin:8px 0 0;padding:0}
+.status li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--linha-fraca);font-size:16px}
+.status li:last-child{border-bottom:0}
+.status .q{color:var(--fumaca);font-size:14.5px;text-align:right}
+.status .ok{color:var(--champanhe)}
+.status .velha{color:#d9a25b}
+.placar{margin:6px 0 2px}
+.placar .linha{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:7px 0;border-bottom:1px solid var(--linha-fraca)}
+.placar .linha:last-child{border-bottom:0}
+.placar .nome{font:500 18px/1.25 var(--display);color:var(--marfim)}
+.placar .n{font:500 16px/1.25 var(--texto);color:var(--champanhe);text-align:right;white-space:nowrap}
+.placar .por{grid-column:1 / -1;color:var(--fumaca);font-size:14px}
+.placar .vazio{color:var(--fumaca);font-size:15px;padding:4px 0}
+.barrinha{grid-column:1 / -1;height:3px;background:var(--linha-fraca)}
+.barrinha i{display:block;height:100%;background:var(--foil);background-size:300% 100%}
+.empate{display:inline-block;margin-left:8px;padding:1px 7px;border:1px solid #d9a25b;color:#d9a25b;font-size:12.5px;vertical-align:middle}
+.cat-p{margin-top:20px}
+.cat-p h4{margin:0 0 2px;font:500 20px/1.2 var(--display);color:var(--champanhe)}
+.ficha dl{margin:6px 0 0}
+.ficha dt{margin-top:9px;color:var(--ouro);font:italic 400 15.5px/1.3 var(--display)}
+.ficha dd{margin:1px 0 0;font-size:16px}
+.ficha .porque{margin-top:12px;padding-left:12px;border-left:1px solid var(--linha);color:#ddd3bd}
+.codigo input{width:100%;font:500 18px/1.2 var(--texto);letter-spacing:.06em}
+.carregando{color:var(--fumaca);text-align:center;padding:18px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero mini">
+    <svg class="corner tl" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/></g></svg>
+    <svg class="corner tr" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/></g></svg>
+    <svg class="corner bl" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/></g></svg>
+    <svg class="corner br" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/></g></svg>
+    <h1>Oscar da Família</h1>
+    <div class="year" aria-label="2026"><i></i>2026<i></i></div>
+    <p class="sub">Painel do organizador</p>
+  </header>
+  <main id="app" style="margin-top:22px"></main>
+  <noscript><div class="sheet"><p>O painel precisa de JavaScript ligado no navegador.</p></div></noscript>
+  <footer>Página só sua. Não compartilhe este link.</footer>
+</div>
+<script src="dados.js?v=12"></script>
+<script src="painel-chave.js?v=1"></script>
+<script src="painel.js?v=1"></script>
+</body>
+</html>

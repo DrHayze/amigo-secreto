@@ -14,6 +14,8 @@ const CODIGO = (params.get("a") || "").trim().toLowerCase();
 /* ---------- nuvem ---------- */
 const FB = { apiKey: "AIzaSyAbsbYtIctQv0Phy0EX5CMz5HAqDNWhc3E", projectId: "amigo-secreto-6c3a4" };
 const CLAUDE_PUB = {"kty":"RSA","n":"ojRAzVv40jQDdrKjsalYFCNt7_ipfCTeUO_zeuhGWkc7_IUPKJtKnOTSqT8m7FDOGd49vnHICNX0nau6zXlc9M8SF2P7pOojk94Ic_yVA_UvKTgaxAHiVohOANqnhVth_IcVsX9RrEUakkW9jCgFCILygzbvjHV_lA5l1lrx2qCXKxnS5J0gtjMM8CGfUm4keJUjyhFZmEsH2reFuPWyMyZW8qp07iFAEkGe0f8RN0W8Yf1fSb7rjIacqg4p5Z4ubryv7pNtEYKt3Zryx6ikumvpmrwvZZet1cPMswXrPuT8mPZTVAatTYgpG67D2urR50EeC-_1IWLENDgFH6sb0Q","e":"AQAB","alg":"RSA-OAEP-256"};
+// Chave só do painel do Eduardo (painel.html): cada envio também é cifrado para ela.
+const PAINEL_PUB = {"kty":"RSA","n":"3NnMJWRs3NOs0M-T7-UpSQngjtH7IL5gEDxQB_oZNIOPtyRTzbAJDgKkPutrxEvt5AHZWKMZpBoqM-kaA3n4EDIdJa2JedRqseHLWqYDtItY_VLQxycelMcZ80wI4JMx7Nt7i07a9_HF0nQpXFEJHty1UlNImNjJVVqYnmgC88uq7-vL1U2rq3gpa4dZEPtTGmQdcxfHh1TI_TzNdWovmvDqO-qqSKGkL8N_qCZtXdzrTeinyBoC2Kt51ZWwjG_nhzB9a2OOERdSh9XXke_R9FM0WyJULPu5ARBmj_SN1VgTnMBvUjyFFcUbwxIXMglV2FWFk2IsfW1zuE05Lt89xw","e":"AQAB","alg":"RSA-OAEP-256"};
 const DOC_BASE = window.OSCAR_DOC_BASE ||
   "https://firestore.googleapis.com/v1/projects/" + FB.projectId + "/databases/(default)/documents/c/";
 const docUrl = (id, extra) => DOC_BASE + id + "?key=" + encodeURIComponent(FB.apiKey) + (extra || "");
@@ -44,9 +46,12 @@ async function cifrar(obj) {
   const chave = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
   const k = await crypto.subtle.importKey("raw", chave, "AES-GCM", false, ["encrypt"]);
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(JSON.stringify(obj))));
-  const pk = await crypto.subtle.importKey("jwk", Object.assign({}, CLAUDE_PUB, { ext: true }), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
-  const ck = new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pk, chave));
-  return "o1." + b64(ck) + "." + b64(iv) + "." + b64(ct);
+  // o2: a mesma chave de conteúdo vai cifrada duas vezes, para o Claude (contagem) e para o painel do Eduardo
+  const embrulha = async jwk => {
+    const pk = await crypto.subtle.importKey("jwk", Object.assign({}, jwk, { ext: true }), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+    return b64(new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pk, chave)));
+  };
+  return "o2." + (await embrulha(CLAUDE_PUB)) + "." + (await embrulha(PAINEL_PUB)) + "." + b64(iv) + "." + b64(ct);
 }
 async function hashHex(s) {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));

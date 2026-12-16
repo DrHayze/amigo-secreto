@@ -1,0 +1,207 @@
+/* Painel do organizador do Oscar da Família 2026.
+   Abre com o código do link secreto (#código). O código destrava a chave do painel (painel-chave.js),
+   que lê os envios no formato o2. Envios antigos (o1) só a contagem do Claude abre.
+   Na votação, o painel mostra só os totais e quem votou: o voto de cada pessoa é secreto. */
+(() => {
+"use strict";
+const OSCAR = window.OSCAR, CHAVE = window.PAINEL_CHAVE;
+const FB = { apiKey: "AIzaSyAbsbYtIctQv0Phy0EX5CMz5HAqDNWhc3E", projectId: "amigo-secreto-6c3a4" };
+const DOC_BASE = window.OSCAR_DOC_BASE || "https://firestore.googleapis.com/v1/projects/" + FB.projectId + "/databases/(default)/documents/c/";
+const GUARDA = "oscar26-painel-codigo";
+const app = document.getElementById("app");
+
+/* ---------- utilidades ---------- */
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  kids.flat(Infinity).forEach(c => c != null && c !== false && n.append(c));
+  return n;
+};
+const clean = s => String(s || "").replace(/\s+/g, " ").trim();
+const norm = s => clean(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9& ]+/g, " ").replace(/\s+/g, " ").trim();
+const maius = s => (s.match(/\p{Lu}/gu) || []).length;
+const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
+const hora = t => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const B32 = "abcdefghijklmnopqrstuvwxyz234567";
+function deBase32(s) {
+  s = String(s || "").toLowerCase().replace(/[^a-z2-7]/g, "");
+  const out = []; let bits = 0, val = 0;
+  for (const ch of s) { val = (val << 5) | B32.indexOf(ch); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  return new Uint8Array(out);
+}
+async function hashHex(s) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  return Array.from(h, b => b.toString(16).padStart(2, "0")).join("");
+}
+async function ler(id) {
+  const r = await fetch(DOC_BASE + id + "?key=" + encodeURIComponent(FB.apiKey), { cache: "no-store" });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  return { x: (j.fields && j.fields.x && j.fields.x.stringValue) || "", t: +((j.fields && j.fields.t && j.fields.t.integerValue) || 0) };
+}
+
+/* ---------- chave ---------- */
+let PK = null;
+async function destrancar(codigo) {
+  const raw = deBase32(codigo);
+  if (raw.length !== 16) throw new Error("código incompleto");
+  const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  const jwk = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deB64(CHAVE.iv) }, k, deB64(CHAVE.ct))));
+  PK = await crypto.subtle.importKey("jwk", jwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+}
+async function abrir(x) {
+  const p = String(x).split(".");
+  if (p[0] !== "o2") return { antigo: true };
+  const raw = new Uint8Array(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, PK, deB64(p[2])));
+  const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deB64(p[3]) }, k, deB64(p[4]))));
+}
+
+/* ---------- leitura ---------- */
+const prefixo = teste => teste ? "oscar26teste" : "oscar26";
+async function lerIndicacoes(teste) {
+  return Promise.all(OSCAR.academicos.map(async nome => {
+    const d = await ler(prefixo(teste) + "ind" + (await hashHex("oscar26|ind|" + nome)).slice(0, 30));
+    if (!d) return { nome };
+    try { const f = await abrir(d.x); return { nome, t: d.t, antigo: !!f.antigo, f: f.antigo ? null : f }; }
+    catch (e) { return { nome, t: d.t, erro: true }; }
+  }));
+}
+async function lerVotos(teste) {
+  const id = n => prefixo(teste) + (teste ? "-tvoto-" : "-votacao-") + "vaga-" + String(n).padStart(4, "0");
+  const votos = []; const LOTE = 15;
+  for (let ini = 1; ini < 5000; ini += LOTE) {
+    const lote = await Promise.all(Array.from({ length: LOTE }, (_, i) => ler(id(ini + i)).catch(() => null)));
+    if (!lote.some(Boolean)) break;
+    for (const d of lote) if (d) { try { const v = await abrir(d.x); votos.push(Object.assign({ t: d.t }, v)); } catch (e) { votos.push({ t: d.t, erro: true }); } }
+  }
+  return votos;
+}
+// junta grafias parecidas (sem acento, maiúsculas, espaços) e escolhe a grafia mais usada
+function apurar(pares) {
+  const g = {};
+  pares.forEach(({ quem, nome }) => {
+    const k = norm(nome); if (!k) return;
+    const x = g[k] = g[k] || { grafias: {}, quem: [] };
+    const gr = clean(nome); x.grafias[gr] = (x.grafias[gr] || 0) + 1; x.quem.push(quem);
+  });
+  return Object.values(g).map(v => ({ nome: Object.entries(v.grafias).sort((a, b) => b[1] - a[1] || maius(b[0]) - maius(a[0]))[0][0], n: v.quem.length, quem: v.quem }))
+    .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/* ---------- telas ---------- */
+const S = { aba: "indicacoes", visao: "categoria", teste: false };
+function pedirCodigo(erro) {
+  const inp = el("input", { type: "text", id: "codigo", autocomplete: "off", autocapitalize: "none", spellcheck: "false", placeholder: "Código do painel" });
+  const lembrar = el("input", { type: "checkbox", id: "lembrar", checked: "" });
+  const ir = async () => {
+    try { await destrancar(inp.value); if (lembrar.checked) try { localStorage.setItem(GUARDA, clean(inp.value)); } catch (e) {} painel(); }
+    catch (e) { pedirCodigo("Esse código não abriu o painel. Confira se copiou inteiro."); }
+  };
+  app.replaceChildren(el("section", { class: "sheet codigo" },
+    el("h2", { text: "Painel do organizador" }),
+    el("p", { text: "Abra pelo link secreto que você recebeu ou digite o código dele aqui." }),
+    inp,
+    erro ? el("div", { class: "err", role: "alert", text: erro }) : null,
+    el("label", { class: "nota", style: "display:flex;gap:8px;align-items:center;margin-top:12px" }, lembrar, "Lembrar neste aparelho"),
+    el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "abrir", onclick: ir, text: "Abrir painel" }))));
+}
+
+function painel() {
+  const conteudo = el("div", { id: "conteudo" }, el("p", { class: "carregando", text: "Carregando..." }));
+  const aba = (id, txt) => el("button", { type: "button", "aria-pressed": String(S.aba === id), onclick: () => { S.aba = id; painel(); }, text: txt });
+  app.replaceChildren(el("section", { class: "sheet" },
+    el("div", { class: "abas", role: "group", "aria-label": "Ver" }, aba("indicacoes", "Indicações"), aba("votacao", "Votação")),
+    el("div", { class: "barra" },
+      el("label", {}, el("input", { type: "checkbox", id: "teste", checked: S.teste ? "" : null, onchange: e => { S.teste = e.target.checked; painel(); } }), "Mostrar só os testes"),
+      el("button", { class: "link ouro", type: "button", id: "atualizar", onclick: painel, text: "Atualizar" })),
+    S.teste ? el("p", { class: "previa", text: "Você está vendo as respostas de teste (?teste=1). Elas não contam." }) : null,
+    conteudo));
+  (S.aba === "indicacoes" ? telaIndicacoes(conteudo) : telaVotacao(conteudo))
+    .catch(e => conteudo.replaceChildren(el("div", { class: "err", role: "alert", text: "Não consegui ler o banco agora (" + e.message + "). Confira a internet e toque em Atualizar." })));
+}
+
+async function telaIndicacoes(box) {
+  const fichas = await lerIndicacoes(S.teste);
+  const ok = fichas.filter(f => f.f), cats = OSCAR.blocos.flatMap(b => b.cats);
+  const linhaStatus = f => el("li", {},
+    el("span", { text: f.nome }),
+    f.f ? el("span", { class: "q ok", text: "enviou " + hora(f.t) + " · " + cats.filter(c => clean((f.f.resp || {})[c.id])).length + " de " + cats.length })
+      : f.antigo ? el("span", { class: "q velha", text: "enviou " + hora(f.t) + ", antes do painel: peça para reenviar pelo link" })
+      : f.erro ? el("span", { class: "q velha", text: "ficha ilegível" })
+      : el("span", { class: "q", text: "ainda não enviou" }));
+  const visao = (id, txt) => el("button", { type: "button", "aria-pressed": String(S.visao === id), onclick: () => { S.visao = id; painel(); }, text: txt });
+  const partes = [
+    el("h2", { text: ok.length + " de " + OSCAR.academicos.length + " acadêmicos com ficha aberta" }),
+    el("ul", { class: "status" }, fichas.map(linhaStatus)),
+    el("div", { class: "abas", style: "margin-top:22px", role: "group", "aria-label": "Organizar" }, visao("categoria", "Por categoria"), visao("academico", "Por acadêmico")),
+  ];
+  if (S.visao === "categoria") {
+    OSCAR.blocos.forEach(b => {
+      partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
+      b.cats.forEach(c => {
+        const r = apurar(ok.map(f => ({ quem: f.nome, nome: (f.f.resp || {})[c.id] })));
+        partes.push(el("div", { class: "cat-p" }, el("h4", { text: c.titulo }),
+          el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" },
+            el("span", { class: "nome", text: x.nome }), el("span", { class: "n", text: x.n + (x.n === 1 ? " indicação" : " indicações") }),
+            el("span", { class: "por", text: "por " + juntar(x.quem) })))
+            : el("p", { class: "vazio", text: "Ninguém indicado ainda." }))));
+      });
+    });
+  } else {
+    if (!ok.length) partes.push(el("p", { class: "nota", text: "Nenhuma ficha aberta ainda." }));
+    ok.forEach(f => partes.push(el("div", { class: "ficha cat-p" }, el("h4", { text: f.nome }),
+      el("p", { class: "nota", style: "text-align:left;margin:0", text: "Enviou " + hora(f.t) }),
+      el("dl", {}, OSCAR.blocos.map(b => b.cats.map(c => [el("dt", { text: c.titulo }), el("dd", { text: clean((f.f.resp || {})[c.id]) || "em branco" })]))),
+      clean(f.f.porque) ? el("p", { class: "porque", text: "Por quê: " + clean(f.f.porque) }) : null)));
+  }
+  box.replaceChildren(...partes);
+}
+
+async function telaVotacao(box) {
+  const votos = (await lerVotos(S.teste)).filter(v => !v.erro && !v.antigo);
+  const porPessoa = {};
+  votos.forEach(v => { const k = norm(v.nome); if (!k) return; if (!porPessoa[k] || porPessoa[k].t < v.t) porPessoa[k] = v; });
+  const validos = Object.values(porPessoa);
+  if (!validos.length) {
+    box.replaceChildren(el("h2", { text: "Votação" }),
+      el("p", { text: OSCAR.fase === "votacao" ? "Ninguém votou ainda." : "A votação ainda não abriu. Quando você mandar os indicados, ela abre no mesmo link." }));
+    return;
+  }
+  const partes = [
+    el("h2", { text: validos.length + (validos.length === 1 ? " pessoa votou" : " pessoas votaram") }),
+    el("p", { class: "nota", style: "text-align:left", text: "Votaram: " + juntar(validos.map(v => clean(v.nome)).sort((a, b) => a.localeCompare(b, "pt-BR"))) + ". Se a mesma pessoa votou duas vezes, vale o último voto. O voto de cada um é secreto: aqui aparecem só os totais." }),
+  ];
+  OSCAR.blocos.forEach(b => {
+    partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
+    b.cats.forEach(c => {
+      const r = apurar(validos.map(v => ({ quem: v.nome, nome: (v.votos || {})[c.id] })));
+      const tot = r.reduce((a, x) => a + x.n, 0), empate = r[1] && r[0].n === r[1].n;
+      partes.push(el("div", { class: "cat-p" },
+        el("h4", {}, c.titulo, empate ? el("span", { class: "empate", text: "empate" }) : null),
+        el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" },
+          el("span", { class: "nome", text: x.nome }), el("span", { class: "n", text: x.n + (x.n === 1 ? " voto" : " votos") }),
+          el("span", { class: "barrinha" }, el("i", { style: "width:" + Math.round(100 * x.n / tot) + "%" }))))
+          : el("p", { class: "vazio", text: "Sem votos ainda." }))));
+    });
+  });
+  box.replaceChildren(...partes);
+}
+
+/* ---------- início ---------- */
+window.addEventListener("hashchange", () => location.reload()); // link com outro código colado na mesma aba
+(async () => {
+  const doLink = clean(decodeURIComponent((location.hash || "").slice(1)));
+  let guardado = ""; try { guardado = localStorage.getItem(GUARDA) || ""; } catch (e) {}
+  for (const c of [doLink, guardado].filter(Boolean)) {
+    try { await destrancar(c); if (c === doLink) try { localStorage.setItem(GUARDA, c); } catch (e) {} return painel(); } catch (e) {}
+  }
+  pedirCodigo(doLink ? "Esse link não abriu o painel. Confira se ele veio inteiro." : "");
+})();
+})();
