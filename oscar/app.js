@@ -90,8 +90,13 @@ const BLOCOS = OSCAR.blocos;
 /* ---------- quem pode ser indicado (listas de nomes por turma) ---------- */
 const TURMAS = OSCAR.turmas || {};
 const podem = (b, c) => c.podem || b.podem || [];
-const nomesDe = ts => [...new Set(ts.flatMap(t => (TURMAS[t] && TURMAS[t].nomes) || []).map(clean).filter(Boolean))]
-  .sort((x, y) => x.localeCompare(y, "pt-BR"));
+// nomes das turmas pedidas; um nome que se repete em turmas diferentes ganha a turma entre parênteses
+const nomesDe = ts => {
+  const todos = ts.flatMap(t => ((TURMAS[t] && TURMAS[t].nomes) || []).map(n => ({ n: clean(n), t }))).filter(x => x.n);
+  const turmasDo = {}; todos.forEach(x => { const k = x.n.toLowerCase(); (turmasDo[k] = turmasDo[k] || new Set()).add(x.t); });
+  return [...new Set(todos.map(x => turmasDo[x.n.toLowerCase()].size > 1 ? x.n + " (" + (((TURMAS[x.t] || {}).rotulo || {})[x.n] || (TURMAS[x.t] || {}).um || x.t) + ")" : x.n))]
+    .sort((x, y) => x.localeCompare(y, "pt-BR"));
+};
 const TEM_LISTA = Object.values(TURMAS).some(t => (t.nomes || []).some(n => clean(n)));
 const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
 const botaoLista = (texto, classe) => TEM_LISTA ? el("button", { class: "link ouro ver-lista" + (classe ? " " + classe : ""), type: "button", onclick: abrirLista, text: texto }) : null;

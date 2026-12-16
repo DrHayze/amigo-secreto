@@ -15,13 +15,15 @@ window.OSCAR = {
     "90736ea164aa43bb6e8cfd2e": "Cristiane",
   },
   lembrete: "Lembrete: de preferência, indique alguém do seu núcleo.",
-  // Quem pode ser indicado: nomes de cada turma (o Eduardo manda). Enquanto as listas estiverem vazias,
-  // a aba "Quem pode ser indicado" e os atalhos de nomes não aparecem no site.
+  // Quem pode ser indicado: nomes de cada turma (lista do Eduardo, 16/dez). Se as listas ficarem vazias,
+  // a aba "Quem pode ser indicado" e os atalhos de nomes somem do site. "um" diferencia nomes repetidos
+  // entre turmas; "rotulo" troca esse complemento para um nome (Victor primo e Victor namorado da Maria Eduarda
+  // aparecem juntos como "Victor (primo)" e "Victor (da Maria Eduarda)").
   turmas: {
-    primos:    { titulo: "Primos e primas", nomes: [] },
-    tios:      { titulo: "Tios e tias", nomes: [] },
-    agregados: { titulo: "Agregados", nomes: [] },
-    amigos:    { titulo: "Amigos da família", nomes: [] },
+    primos:    { titulo: "Primos e primas", um: "primo", nomes: ["Eduardo", "Maria Clara", "Gabriel", "João Paulo", "Jordana", "Maria Eduarda", "Ana Júlia", "Victor", "Geovana"] },
+    tios:      { titulo: "Tios e tias", um: "tio", nomes: ["Fernanda", "Wesley", "Weslene", "Ronivaldo", "Wellington", "Ana Paula", "William", "Alessandra", "Uesclei", "Ângela"] },
+    agregados: { titulo: "Agregados", um: "agregado", rotulo: { "Victor": "da Maria Eduarda" }, nomes: ["Louizy", "Luís Felipe", "Victor", "Vitor Hugo"] },
+    amigos:    { titulo: "Amigos da família", um: "amigo", nomes: ["Cristiane", "Ericke", "Waldir", "Glória", "Joaquim"] },
   },
   // "podem" (no bloco ou na categoria) diz de quais turmas saem os nomes que podem ser indicados.
   // Em cada categoria, "indicados" recebe os finalistas quando a votação abrir.
