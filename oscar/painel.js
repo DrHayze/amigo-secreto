@@ -26,6 +26,13 @@ const norm = s => clean(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(
 const maius = s => (s.match(/\p{Lu}/gu) || []).length;
 const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
 const hora = t => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+// fichas novas guardam uma lista por categoria; as antigas, um texto só
+const valores = v => (Array.isArray(v) ? v : [v]).map(clean).filter(Boolean);
+const maxDe = c => c.escolhas || OSCAR.escolhas || 1;
+const finalistasDe = c => c.finalistas || OSCAR.finalistas || 3;
+// "Ana e Pedro" e "Pedro e Ana" são o mesmo par
+const chaveDe = (nome, par) => par ? clean(nome).split(/\s+e\s+|\s*[&\/,+]\s*/i).map(norm).filter(Boolean).sort().join(" & ") : norm(nome);
+const comPrato = (c, f, n) => { const p = c.prato && clean(((f.extra || {})[c.id] || {})[n]); return p ? n + " (" + p + ")" : n; };
 const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const B32 = "abcdefghijklmnopqrstuvwxyz234567";
 function deBase32(s) {
@@ -83,16 +90,27 @@ async function lerVotos(teste) {
   }
   return votos;
 }
-// junta grafias parecidas (sem acento, maiúsculas, espaços) e escolhe a grafia mais usada
-function apurar(pares) {
+// junta grafias parecidas (sem acento, maiúsculas, espaços; pares em qualquer ordem) e escolhe a grafia mais usada.
+// Cada pessoa conta uma vez por nome.
+function apurar(itens, par) {
   const g = {};
-  pares.forEach(({ quem, nome }) => {
-    const k = norm(nome); if (!k) return;
-    const x = g[k] = g[k] || { grafias: {}, quem: [] };
+  itens.forEach(({ quem, nome, prato }) => {
+    const k = chaveDe(nome, par); if (!k) return;
+    const x = g[k] = g[k] || { grafias: {}, quem: [], pratos: {} };
+    if (x.quem.includes(quem)) return;
     const gr = clean(nome); x.grafias[gr] = (x.grafias[gr] || 0) + 1; x.quem.push(quem);
+    if (clean(prato)) x.pratos[quem] = clean(prato);
   });
-  return Object.values(g).map(v => ({ nome: Object.entries(v.grafias).sort((a, b) => b[1] - a[1] || maius(b[0]) - maius(a[0]))[0][0], n: v.quem.length, quem: v.quem }))
+  return Object.values(g).map(v => ({ nome: Object.entries(v.grafias).sort((a, b) => b[1] - a[1] || maius(b[0]) - maius(a[0]))[0][0], n: v.quem.length, quem: v.quem, pratos: v.pratos }))
     .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+// os N mais citados viram finalistas; quem empata na linha de corte fica marcado para o Eduardo decidir
+function marcarFinalistas(r, N) {
+  if (!r.length) return r;
+  const corte = r[Math.min(N, r.length) - 1].n, acima = r.filter(x => x.n > corte).length, noCorte = r.filter(x => x.n === corte).length;
+  const empate = acima + noCorte > N;
+  r.forEach(x => { x.final = x.n > corte || (x.n === corte && !empate); x.empate = empate && x.n === corte; });
+  return r;
 }
 
 /* ---------- telas ---------- */
@@ -132,7 +150,7 @@ async function telaIndicacoes(box) {
   const ok = fichas.filter(f => f.f), cats = OSCAR.blocos.flatMap(b => b.cats);
   const linhaStatus = f => el("li", {},
     el("span", { text: f.nome }),
-    f.f ? el("span", { class: "q ok", text: "enviou " + hora(f.t) + " · " + cats.filter(c => clean((f.f.resp || {})[c.id])).length + " de " + cats.length })
+    f.f ? el("span", { class: "q ok", text: "enviou " + hora(f.t) + " · " + cats.filter(c => valores((f.f.resp || {})[c.id]).length).length + " de " + cats.length })
       : f.antigo ? el("span", { class: "q velha", text: "enviou " + hora(f.t) + ", antes do painel: peça para reenviar pelo link" })
       : f.erro ? el("span", { class: "q velha", text: "ficha ilegível" })
       : el("span", { class: "q", text: "ainda não enviou" }));
@@ -142,15 +160,18 @@ async function telaIndicacoes(box) {
     el("ul", { class: "status" }, fichas.map(linhaStatus)),
     el("div", { class: "abas", style: "margin-top:22px", role: "group", "aria-label": "Organizar" }, visao("categoria", "Por categoria"), visao("academico", "Por acadêmico")),
   ];
+  if (S.visao === "categoria") partes.push(el("p", { class: "nota", style: "text-align:left", text: "Em cada categoria, os " + (OSCAR.finalistas || 3) + " mais citados viram finalistas (nas categorias com pouca gente, 3). Se houver empate na linha de corte, ele aparece marcado: aí a decisão é sua." }));
   if (S.visao === "categoria") {
     OSCAR.blocos.forEach(b => {
       partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
       b.cats.forEach(c => {
-        const r = apurar(ok.map(f => ({ quem: f.nome, nome: (f.f.resp || {})[c.id] })));
-        partes.push(el("div", { class: "cat-p" }, el("h4", { text: c.titulo }),
-          el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" },
-            el("span", { class: "nome", text: x.nome }), el("span", { class: "n", text: x.n + (x.n === 1 ? " indicação" : " indicações") }),
-            el("span", { class: "por", text: "por " + juntar(x.quem) })))
+        const N = finalistasDe(c);
+        const r = marcarFinalistas(apurar(ok.flatMap(f => valores((f.f.resp || {})[c.id]).map(n => ({ quem: f.nome, nome: n, prato: ((f.f.extra || {})[c.id] || {})[n] }))), c.par), N);
+        partes.push(el("div", { class: "cat-p" }, el("h4", {}, c.titulo, el("small", { class: "qtd", text: N + " finalistas" })),
+          el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" + (x.final ? " finalista" : "") + (x.empate ? " no-corte" : "") },
+            el("span", { class: "nome" }, x.nome, x.final ? el("span", { class: "selo", text: "finalista" }) : null, x.empate ? el("span", { class: "empate", text: "empate no corte" }) : null),
+            el("span", { class: "n", text: x.n + (x.n === 1 ? " indicação" : " indicações") }),
+            el("span", { class: "por", text: "por " + juntar(x.quem.map(q => x.pratos[q] ? q + " (" + x.pratos[q] + ")" : q)) })))
             : el("p", { class: "vazio", text: "Ninguém indicado ainda." }))));
       });
     });
@@ -158,7 +179,7 @@ async function telaIndicacoes(box) {
     if (!ok.length) partes.push(el("p", { class: "nota", text: "Nenhuma ficha aberta ainda." }));
     ok.forEach(f => partes.push(el("div", { class: "ficha cat-p" }, el("h4", { text: f.nome }),
       el("p", { class: "nota", style: "text-align:left;margin:0", text: "Enviou " + hora(f.t) }),
-      el("dl", {}, OSCAR.blocos.map(b => b.cats.map(c => [el("dt", { text: c.titulo }), el("dd", { text: clean((f.f.resp || {})[c.id]) || "em branco" })]))),
+      el("dl", {}, OSCAR.blocos.map(b => b.cats.map(c => [el("dt", { text: c.titulo }), el("dd", { text: valores((f.f.resp || {})[c.id]).map(n => comPrato(c, f.f, n)).join(", ") || "em branco" })]))),
       clean(f.f.porque) ? el("p", { class: "porque", text: "Por quê: " + clean(f.f.porque) }) : null)));
   }
   box.replaceChildren(...partes);

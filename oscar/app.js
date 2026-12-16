@@ -104,6 +104,38 @@ const nomesDe = ts => {
 };
 const TEM_LISTA = Object.values(TURMAS).some(t => (t.nomes || []).some(n => clean(n)));
 const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
+// quantos nomes cada acadêmico escolhe por categoria e quantos viram finalistas
+const maxDe = c => c.escolhas || OSCAR.escolhas || 1;
+const finalistasDe = c => c.finalistas || OSCAR.finalistas || 3;
+// resposta de uma categoria como lista (fichas antigas guardavam um texto só)
+const valores = v => (Array.isArray(v) ? v : [v]).map(clean).filter(Boolean);
+const comPrato = (c, extra, n) => c.prato && clean((extra || {})[n]) ? n + " (" + clean(extra[n]) + ")" : n;
+const PRAZO = OSCAR.prazo ? new Date(OSCAR.prazo) : null;
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+function dataDoPrazo(d) {
+  const p = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const g = t => (p.find(x => x.type === t) || {}).value || "";
+  return g("weekday").replace("-feira", "") + ", " + g("day") + " de " + MESES[+g("month") - 1] + ", às " + g("hour") + "h" + (g("minute") === "00" ? "" : g("minute"));
+}
+// cronômetro até o prazo (fica entre o cabeçalho e as etapas)
+function cronometro(titulo, aoAcabar) {
+  if (!PRAZO) return;
+  const caixa = n => el("span", { class: "crono-caixa" }, el("b"), el("small", { text: n }));
+  const caixas = ["dias", "horas", "min", "seg"].map(caixa);
+  const box = el("div", { class: "cronometro", role: "timer", "aria-live": "off" },
+    el("p", { class: "crono-titulo", text: titulo + " até " + dataDoPrazo(PRAZO) }), el("div", { class: "crono-caixas" }, caixas));
+  prog.parentNode.insertBefore(box, prog);
+  const tic = () => {
+    let r = Math.max(0, PRAZO - Date.now());
+    if (r === 0) { clearInterval(iv); box.remove(); if (aoAcabar) aoAcabar(); return; }
+    r = Math.floor(r / 1000);
+    [Math.floor(r / 86400), Math.floor(r / 3600) % 24, Math.floor(r / 60) % 60, r % 60]
+      .forEach((v, i) => caixas[i].firstChild.textContent = String(v).padStart(2, "0"));
+  };
+  const iv = setInterval(tic, 1000); tic();
+}
+
 const botaoLista = (texto, classe) => TEM_LISTA ? el("button", { class: "link ouro ver-lista" + (classe ? " " + classe : ""), type: "button", onclick: abrirLista, text: texto }) : null;
 function abrirLista() {
   const todas = Object.keys(TURMAS).filter(t => nomesDe([t]).length);
@@ -144,7 +176,7 @@ function faseIndicacoes(FIXO) {
   const STORE = "oscar-familia-2026-indicacoes" + (TESTE ? "-teste" : "") + (FIXO ? "-" + FIXO : "");
   const ORDEM = ["intro"].concat(FIXO ? [] : ["quem"], BLOCOS.map((_, i) => "b" + i), ["rev", "fim"]);
   const TOTAL = ORDEM.length - 2; // sem a abertura e o fim
-  const novo = () => ({ step: 0, nome: FIXO || "", resp: {}, porque: "" });
+  const novo = () => ({ step: 0, nome: FIXO || "", resp: {}, extra: {}, porque: "" });
   let S = novo();
   try { const o = JSON.parse(localStorage.getItem(STORE) || "null"); if (o && typeof o === "object") S = Object.assign(S, o); } catch (e) {}
   if (FIXO) S.nome = FIXO;
@@ -170,6 +202,12 @@ function faseIndicacoes(FIXO) {
     return fim();
   }
 
+  // categorias com pouca gente, que têm limite menor (ex.: "; no Agregado do Ano, até 2")
+  function menores() {
+    const geral = OSCAR.escolhas || 1, por = {};
+    BLOCOS.forEach(b => b.cats.forEach(c => { const m = maxDe(c); if (m < geral) (por[m] = por[m] || []).push(c.titulo); }));
+    return Object.keys(por).map(m => "; " + juntar(por[m].map(t => (/^(Participação|Mão)/.test(t) ? "na " : "no ") + t)) + ", que têm menos gente, até " + m).join("");
+  }
   function intro() {
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: FIXO ? FIXO + ", você agora faz parte da Academia da Família" : "Você agora faz parte da Academia da Família" }),
@@ -177,14 +215,15 @@ function faseIndicacoes(FIXO) {
       el("h3", { text: "O que é um núcleo" }),
       el("p", { text: "Cada um dos 5 filhos da vó forma um núcleo, junto com a própria família: cônjuge, filhos, netos e agregados da casa." }),
       el("h3", { text: "Como indicar" }),
-      lista(["Você pode indicar qualquer pessoa.",
-        "Mas, de preferência, indique pessoas do seu próprio núcleo: ninguém conhece melhor a sua turma do que você.",
-        "Um nome por categoria. No Casal do Ano e na Dupla Inseparável, escreva os dois nomes. Na Mão na Massa, escreva o nome e o prato.",
-        "Se ninguém combinar com a categoria, pode deixar em branco.",
-        "O vô e a vó também podem ser indicados, mas só no Pé de Valsa, no Contador de Causo, no Mestre da Brasa, no Garfo de Ouro e na Dupla Inseparável. Nas outras categorias eles ficam fora de concurso."].concat(TEM_LISTA ? ["Na dúvida sobre quem pode concorrer em cada categoria, veja a lista abaixo. Em cada categoria também dá para tocar no nome em vez de digitar."] : [])),
+      lista(["Em cada categoria, toque nos nomes da lista para escolher. Você pode escolher até " + (OSCAR.escolhas || 1) + " nomes" + menores() + ".",
+        "Dos nomes que você escolher em cada categoria, pelo menos um deve ser do seu próprio núcleo (quando tiver alguém dele na lista): ninguém conhece melhor a sua turma do que você.",
+        "No Casal do Ano e na Dupla Inseparável, toque nas duas pessoas para formar o par. Na Mão na Massa, escreva o prato de quem você escolher.",
+        "Se faltar alguém na lista, use \"Escrever outro nome\". É só para exceções.",
+        "Tente indicar pelo menos um nome em cada categoria. Se ninguém combinar mesmo, pode deixar em branco.",
+        "O vô e a vó também podem ser indicados, mas só no Pé de Valsa, no Contador de Causo, no Mestre da Brasa, no Garfo de Ouro e na Dupla Inseparável. Nas outras categorias eles ficam fora de concurso."].concat(OSCAR.finalistas ? ["Os " + OSCAR.finalistas + " nomes mais indicados de cada categoria viram os finalistas da votação."] : [])),
       botaoLista("Ver quem pode ser indicado"),
       el("p", { class: "segredo", text: "Tudo aqui é segredo da Academia. Não conte suas indicações pra ninguém." }),
-      el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: Object.values(S.resp).some(v => clean(v)) ? "Continuar minhas indicações" : "Começar as indicações" }))));
+      el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: Object.values(S.resp).some(v => valores(v).length) ? "Continuar minhas indicações" : "Começar as indicações" }))));
   }
 
   function quem() {
@@ -206,30 +245,67 @@ function faseIndicacoes(FIXO) {
     });
   }
 
+  // prazo: depois dele as indicações fecham (a versão de teste continua aberta)
+  const fechar = () => avisoFechado("As indicações terminaram", "O prazo da Academia acabou " + dataDoPrazo(PRAZO).replace(/^[^,]+, /, "em ") + ". Obrigado! A votação abre em breve, neste mesmo link.");
+  if (PRAZO && Date.now() >= PRAZO && !TESTE) return fechar();
+  cronometro("Indicações abertas", TESTE ? null : fechar);
+
   if (FIXO) idIndicacao(FIXO).then(existe).then(v => { if (v) enviados[FIXO] = true; }).catch(() => {});
 
   function bloco(b) {
     const cats = b.cats.map(c => {
-      const inp = el("input", { type: "text", id: "c_" + c.id, name: c.id, autocomplete: "off", autocapitalize: "words", maxlength: "120",
-        placeholder: c.ph || "Nome", oninput: e => { S.resp[c.id] = e.target.value; save(); } });
-      inp.value = S.resp[c.id] || "";
-      const nomes = nomesDe(podem(b, c));
-      let chips = null;
-      const marcar = () => { if (!chips) return; const v = clean(inp.value).toLowerCase().split(/\s+e\s+|,/).map(clean);
-        chips.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(v.includes(x.dataset.nome.toLowerCase())))); };
-      const escolher = n => {
-        let v = clean(inp.value);
-        if (c.par) v = !v || /\se\s/.test(v) ? n : (v.toLowerCase() === n.toLowerCase() ? v : v + " e " + n);
-        else v = c.prato ? n + ", " : n;
-        inp.value = v; S.resp[c.id] = v; save(); marcar();
-        if (c.prato) { inp.focus(); try { inp.setSelectionRange(v.length, v.length); } catch (e) {} }
-      };
-      if (nomes.length) chips = el("div", { class: "chips" }, nomes.map(n => el("button", { class: "chip", type: "button", "data-nome": n, "aria-pressed": "false", text: n, onclick: () => escolher(n) })));
-      inp.addEventListener("input", marcar);
-      const quem = chips ? el("details", { class: "quem" }, el("summary", { text: "Quem pode ser indicado (" + nomes.length + ")" }),
-        c.par ? el("p", { class: "nota", text: "Toque em um nome e depois no outro." }) : c.prato ? el("p", { class: "nota", text: "Toque no nome e depois escreva o prato." }) : null, chips) : null;
-      marcar();
-      return el("div", { class: "cat" }, el("label", { for: "c_" + c.id, text: c.titulo }), el("span", { class: "hint", text: c.dica }), c.explica ? el("p", { class: "explica", text: c.explica }) : null, inp, quem);
+      const max = maxDe(c), nomes = nomesDe(podem(b, c));
+      S.resp[c.id] = valores(S.resp[c.id]); S.extra = S.extra || {}; S.extra[c.id] = S.extra[c.id] || {};
+      const sel = () => S.resp[c.id], extra = S.extra[c.id];
+      const info = el("p", { class: "escolha-info" }), aviso = el("p", { class: "escolha-aviso", role: "status" });
+      const escolhidos = el("div", { class: "escolhidos" }), pratos = el("div", { class: "pratos" });
+      let pendente = "";                                   // Casal e Dupla: primeira pessoa tocada
+      const chips = nomes.length ? el("div", { class: "chips", role: "group", "aria-label": c.titulo }, nomes.map(n =>
+        el("button", { class: "chip", type: "button", "data-cat": c.id, "data-nome": n, "aria-pressed": "false", text: n, onclick: () => tocar(n) }))) : null;
+      const cheio = () => sel().length >= max;
+      function adicionar(v) {
+        v = clean(v); if (!v) return false;
+        if (sel().some(x => x.toLowerCase() === v.toLowerCase())) return false;
+        if (cheio()) { aviso.textContent = "Você já escolheu " + max + ". Para trocar, tire um nome antes."; return false; }
+        sel().push(v); return true;
+      }
+      function tirar(v) { S.resp[c.id] = sel().filter(x => x !== v); delete extra[v]; }
+      function tocar(n) {
+        aviso.textContent = "";
+        if (c.par) {
+          if (!pendente) { if (cheio()) aviso.textContent = "Você já formou " + max + " pares. Para trocar, tire um par antes."; else pendente = n; }
+          else if (pendente === n) pendente = "";
+          else { adicionar(pendente + " e " + n); pendente = ""; }
+        } else if (sel().includes(n)) tirar(n);
+        else adicionar(n);
+        save(); pintar();
+      }
+      function pintar() {
+        info.replaceChildren(el("span", { text: c.par ? "Forme até " + max + (max === 1 ? " par" : " pares") + ": toque em uma pessoa e depois na outra." : "Escolha até " + max + (max === 1 ? " nome." : " nomes.") }),
+          el("b", { class: "conta" + (cheio() ? " cheio" : ""), text: sel().length + " de " + max }));
+        if (chips) chips.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(c.par ? x.dataset.nome === pendente : sel().includes(x.dataset.nome))));
+        // pares e nomes escritos à mão aparecem como etiquetas com X
+        const soltos = c.par ? sel() : sel().filter(v => !nomes.includes(v));
+        escolhidos.replaceChildren(...soltos.map(v => el("span", { class: "etiqueta" }, el("span", { text: v }),
+          el("button", { type: "button", class: "tira", "aria-label": "Tirar " + v, text: "×", onclick: () => { tirar(v); save(); pintar(); } }))));
+        if (c.par && pendente) escolhidos.append(el("span", { class: "etiqueta pendente", text: pendente + " e ..." }));
+        if (c.prato) pratos.replaceChildren(...sel().map(v => {
+          const i = el("input", { type: "text", class: "prato", "data-nome": v, maxlength: "60", autocapitalize: "sentences", placeholder: c.prato === "opcional" ? "Especialidade (opcional)" : "Qual prato?",
+            "aria-label": (c.prato === "opcional" ? "Especialidade de " : "Prato de ") + v, oninput: e => { extra[v] = e.target.value; save(); } });
+          i.value = extra[v] || "";
+          return el("label", { class: "prato-linha" }, el("span", { text: v }), i);
+        }));
+      }
+      // exceção: nome que não está na lista
+      const outroInp = el("input", { type: "text", class: "outro-inp", maxlength: "80", autocapitalize: "words", placeholder: c.par ? "Os dois nomes (ex.: Ana e Pedro)" : "Nome" });
+      const outroAdd = () => { aviso.textContent = ""; if (adicionar(outroInp.value)) { outroInp.value = ""; save(); pintar(); } };
+      outroInp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); outroAdd(); } });
+      const outro = el("details", { class: "outro" }, el("summary", { text: nomes.length ? "Não está na lista? Escrever outro nome" : "Escrever o nome" }),
+        el("div", { class: "outro-linha" }, outroInp, el("button", { class: "btn mini", type: "button", text: "Incluir", onclick: outroAdd })));
+      if (!nomes.length) outro.setAttribute("open", "");
+      pintar();
+      return el("div", { class: "cat", id: "cat_" + c.id }, el("h3", { class: "cat-titulo", text: c.titulo }), el("span", { class: "hint", text: c.dica }),
+        c.explica ? el("p", { class: "explica", text: c.explica }) : null, info, chips, escolhidos, pratos, aviso, outro);
     });
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: b.titulo }), el("p", { text: b.desc }), el("p", { class: "lembrete", text: OSCAR.lembrete }),
@@ -238,9 +314,10 @@ function faseIndicacoes(FIXO) {
       acoes(() => go(S.step - 1), el("button", { class: "btn", type: "button", id: "next", onclick: () => go(S.step + 1), text: "Próximo" }))));
   }
 
+
   function mensagem() {
     const L = ["🏆 *OSCAR DA FAMÍLIA 2026*", "*Indicações de " + S.nome + "*", ""];
-    BLOCOS.forEach(b => { L.push(b.emoji + " *" + b.titulo + "*"); b.cats.forEach(c => L.push("• " + c.titulo + ": " + (clean(S.resp[c.id]) || "—"))); L.push(""); });
+    BLOCOS.forEach(b => { L.push(b.emoji + " *" + b.titulo + "*"); b.cats.forEach(c => L.push("• " + c.titulo + ": " + (valores(S.resp[c.id]).map(n => comPrato(c, (S.extra || {})[c.id], n)).join(", ") || "—"))); L.push(""); });
     const pq = String(S.porque || "").trim(); if (pq) L.push("💬 *Por quê:* " + pq, "");
     L.push("🤫 Segredo da Academia");
     return L.join("\n");
@@ -251,8 +328,16 @@ function faseIndicacoes(FIXO) {
     ta.value = S.porque || "";
     let total = 0, nCats = 0;
     const rev = el("div", { class: "programa review" }, BLOCOS.map(b => [el("h4", { text: b.titulo }),
-      b.cats.map(c => { nCats++; const v = clean(S.resp[c.id]); if (v) total++;
+      b.cats.map(c => { nCats++; const v = valores(S.resp[c.id]).map(n => comPrato(c, (S.extra || {})[c.id], n)).join(", "); if (v) total++;
         return el("div", { class: "linha" }, el("b", { text: c.titulo }), el("i", { "aria-hidden": "true" }), el("span", { class: v ? "" : "vazio", text: v || "em branco" })); })]));
+    const vazias = [], semPrato = [];
+    BLOCOS.forEach(b => b.cats.forEach(c => {
+      const v = valores(S.resp[c.id]); if (!v.length) vazias.push(c.titulo);
+      if (c.prato === true) v.forEach(n => { if (!clean(((S.extra || {})[c.id] || {})[n])) semPrato.push(n); });
+    }));
+    const faltam = vazias.length || semPrato.length ? el("div", { class: "faltam" },
+      vazias.length ? el("p", { text: (vazias.length === 1 ? "Ficou em branco: " : "Ficaram em branco: ") + juntar(vazias) + ". Se puder, volte e indique pelo menos um nome em cada categoria." }) : null,
+      semPrato.length ? el("p", { text: "Na Mão na Massa, falta o prato de " + juntar(semPrato) + "." }) : null) : null;
     const err = el("div", { class: "err", role: "alert" });
     const reserva = el("div", { class: "reserva hidden" },
       el("p", { class: "nota", text: "Se não der certo de jeito nenhum, mande pelo WhatsApp:" }),
@@ -261,12 +346,18 @@ function faseIndicacoes(FIXO) {
     const send = el("button", { class: "btn largo", type: "button", id: "send", text: "Enviar indicações" });
     send.addEventListener("click", async () => {
       if (total === 0 && !confirm("Você não indicou ninguém. Enviar mesmo assim?")) return;
+      if (total > 0 && vazias.length && !confirm((vazias.length === 1 ? "Uma categoria ficou" : vazias.length + " categorias ficaram") + " em branco. Enviar mesmo assim?")) return;
       if (enviados[S.nome] && S.enviadoComo !== S.nome &&
           !confirm(S.nome + " já enviou indicações. Enviar de novo substitui as anteriores. Continuar?")) return;
       send.disabled = true; send.textContent = "Guardando…"; err.textContent = "";
       try {
         const corpo = { tipo: "indicacoes", edicao: OSCAR.edicao, nome: S.nome, resp: {}, porque: String(S.porque || "").trim(), em: new Date().toISOString() };
-        BLOCOS.forEach(b => b.cats.forEach(c => corpo.resp[c.id] = clean(S.resp[c.id])));
+        corpo.v = 2; corpo.extra = {};
+        BLOCOS.forEach(b => b.cats.forEach(c => {
+          corpo.resp[c.id] = valores(S.resp[c.id]);
+          const ex = {}; if (c.prato) corpo.resp[c.id].forEach(n => { const p = clean(((S.extra || {})[c.id] || {})[n]); if (p) ex[n] = p; });
+          if (Object.keys(ex).length) corpo.extra[c.id] = ex;
+        }));
         await gravar(await idIndicacao(S.nome), await cifrar(corpo), false);
         S.enviadoComo = S.nome; S.enviadoEm = Date.now(); save(); go(pos("fim"));
       } catch (e) {
@@ -282,7 +373,7 @@ function faseIndicacoes(FIXO) {
       el("section", { class: "sheet" },
         el("h2", { text: "Confira suas indicações" }),
         el("p", { id: "contagem", text: S.nome + ", você indicou " + total + " de " + nCats + " categorias." }),
-        rev,
+        faltam, rev,
         acoes(() => go(S.step - 1), send), err, reserva,
         el("p", { class: "nota", text: "Suas indicações ficam guardadas em segredo para a contagem da Academia." })));
   }
