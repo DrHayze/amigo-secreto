@@ -106,9 +106,11 @@ function abrirLista() {
     const grupos = [];
     b.cats.forEach(c => { const ts = podem(b, c), k = ts.join(","); let g = grupos.find(x => x.k === k); if (!g) grupos.push(g = { k, ts, cats: [] }); g.cats.push(c.titulo); });
     return el("section", { class: "lista-bloco" }, el("h3", { text: b.titulo }), grupos.map(g => {
-      const nomes = nomesDe(g.ts), todos = todas.length > 1 && todas.every(t => g.ts.includes(t));
+      const nomes = nomesDe(g.ts), faltam = todas.filter(t => !g.ts.includes(t));
+      const todos = todas.length > 2 && faltam.length <= 1 && g.ts.length > 2;
+      const menos = faltam.map(t => TURMAS[t].menos || TURMAS[t].titulo.toLowerCase());
       return el("div", { class: "lista-grupo" }, el("p", { class: "lista-cats", text: juntar(g.cats) }),
-        todos ? el("p", { class: "lista-todos", text: "Todo mundo das listas acima pode ser indicado aqui." })
+        todos ? el("p", { class: "lista-todos", text: "Todo mundo das listas acima" + (menos.length ? ", menos " + juntar(menos) : "") + "." })
           : nomes.length ? el("ul", { class: "lista-n" }, nomes.map(n => el("li", { text: n })))
           : el("p", { class: "nota", text: "Lista ainda não definida." }));
     }));
@@ -116,7 +118,7 @@ function abrirLista() {
   const d = el("dialog", { class: "lista-nomes", "aria-label": "Quem pode ser indicado" },
     el("div", { class: "lista-topo" }, el("h2", { text: "Quem pode ser indicado" }),
       el("button", { class: "link", type: "button", text: "Fechar", onclick: () => d.close() })),
-    el("p", { class: "nota", text: "O vô e a vó não entram: eles têm um momento só deles na noite." }),
+    el("p", { class: "nota", text: "O vô e a vó concorrem só nas categorias em que aparecem. Nas outras, ficam fora de concurso." }),
     BLOCOS.map(secao),
     el("div", { class: "acoes so" }, el("button", { class: "btn", type: "button", text: "Voltar às indicações", onclick: () => d.close() })));
   d.addEventListener("close", () => d.remove());
@@ -174,7 +176,7 @@ function faseIndicacoes(FIXO) {
         "Mas, de preferência, indique pessoas do seu próprio núcleo: ninguém conhece melhor a sua turma do que você.",
         "Um nome por categoria. No Casal do Ano e na Dupla Inseparável, escreva os dois nomes. Na Mão na Massa, escreva o nome e o prato.",
         "Se ninguém combinar com a categoria, pode deixar em branco.",
-        "O vô e a vó não entram nas indicações: eles têm um momento só deles na noite."].concat(TEM_LISTA ? ["Na dúvida sobre quem pode concorrer em cada categoria, veja a lista abaixo. Em cada categoria também dá para tocar no nome em vez de digitar."] : [])),
+        "O vô e a vó também podem ser indicados, mas só no Pé de Valsa, no Contador de Causo, no Mestre da Brasa, no Garfo de Ouro e na Dupla Inseparável. Nas outras categorias eles ficam fora de concurso."].concat(TEM_LISTA ? ["Na dúvida sobre quem pode concorrer em cada categoria, veja a lista abaixo. Em cada categoria também dá para tocar no nome em vez de digitar."] : [])),
       botaoLista("Ver quem pode ser indicado"),
       el("p", { class: "segredo", text: "Tudo aqui é segredo da Academia. Não conte suas indicações pra ninguém." }),
       el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: Object.values(S.resp).some(v => clean(v)) ? "Continuar minhas indicações" : "Começar as indicações" }))));
