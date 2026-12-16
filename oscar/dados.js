@@ -32,7 +32,7 @@ window.OSCAR = {
         { id: "sobrenome", titulo: "Sobrenome Honorário", dica: "O amigo ou a amiga que já é da família.", indicados: [] },
       ] },
     { id: "tios", titulo: "Tios e Tias", emoji: "💃",
-      desc: "Concorrem os tios e as tias, e também os outros avós. (O vô e a vó ficam de fora: a noite reserva um momento só deles.)",
+      desc: "Concorrem os tios e as tias. (O vô e a vó ficam de fora: a noite reserva um momento só deles.)",
       cats: [
         { id: "valsa", titulo: "Pé de Valsa", dica: "Quem não sai da pista de dança.", indicados: [] },
         { id: "causo", titulo: "Contador de Causo", dica: "Quem conta as melhores histórias.", indicados: [] },
