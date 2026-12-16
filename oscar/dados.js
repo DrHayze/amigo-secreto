@@ -37,6 +37,7 @@ window.OSCAR = {
         { id: "valsa", titulo: "Pé de Valsa", dica: "Quem não sai da pista de dança.", indicados: [] },
         { id: "causo", titulo: "Contador de Causo", dica: "Quem conta as melhores histórias.", indicados: [] },
         { id: "massa", titulo: "Mão na Massa", dica: "Quem faz a melhor comida da família, depois da vó (ela fica fora de concurso). Escreva o nome e o prato.", ph: "Ex.: Tia Fulana, pelo pudim", indicados: [] },
+        { id: "brasa", titulo: "Mestre da Brasa", dica: "Quem faz o melhor churrasco da família.", indicados: [] },
       ] },
     { id: "geral", titulo: "Geral", emoji: "🏆",
       desc: "Aqui todo mundo concorre junto: primos, tios, agregados e amigos.",
