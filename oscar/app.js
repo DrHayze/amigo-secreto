@@ -19,7 +19,8 @@ const PAINEL_PUB = {"kty":"RSA","n":"3NnMJWRs3NOs0M-T7-UpSQngjtH7IL5gEDxQB_oZNIO
 const DOC_BASE = window.OSCAR_DOC_BASE ||
   "https://firestore.googleapis.com/v1/projects/" + FB.projectId + "/databases/(default)/documents/c/";
 const docUrl = (id, extra) => DOC_BASE + id + "?key=" + encodeURIComponent(FB.apiKey) + (extra || "");
-const PREFIXO = TESTE ? "oscar26teste" : "oscar26";
+const RODADA = OSCAR.rodadaTeste > 1 ? "r" + OSCAR.rodadaTeste : "";     // zerar os testes = subir rodadaTeste no dados.js
+const PREFIXO = TESTE ? "oscar26teste" + RODADA : "oscar26";
 
 async function pedir(url, opt) {
   for (let i = 0; i < 3; i++) {
@@ -173,7 +174,7 @@ function avisoFechado(titulo, texto) {
    ===================================================================== */
 function faseIndicacoes(FIXO) {
   // FIXO: nome vindo do link pessoal; aí a tela de escolher o nome não aparece
-  const STORE = "oscar-familia-2026-indicacoes" + (TESTE ? "-teste" : "") + (FIXO ? "-" + FIXO : "");
+  const STORE = "oscar-familia-2026-indicacoes" + (TESTE ? "-teste" + RODADA : "") + (FIXO ? "-" + FIXO : "");
   const ORDEM = ["intro"].concat(FIXO ? [] : ["quem"], BLOCOS.map((_, i) => "b" + i), ["rev", "fim"]);
   const TOTAL = ORDEM.length - 2; // sem a abertura e o fim
   const novo = () => ({ step: 0, nome: FIXO || "", resp: {}, extra: {}, porque: "" });
@@ -401,7 +402,7 @@ function faseVotacao(FIXO) {
     .filter(c => c.indicados.length) })).filter(b => b.cats.length);
   if (!blocos.length) return avisoFechado("A votação abre em breve", "Os indicados ainda estão sendo definidos. Volte neste mesmo link.");
 
-  const STORE = "oscar-familia-2026-votacao" + (TESTE ? "-teste" : "") + (PREVIA ? "-previa" : "");
+  const STORE = "oscar-familia-2026-votacao" + (TESTE ? "-teste" + RODADA : "") + (PREVIA ? "-previa" : "");
   const TOTAL = blocos.length + 2;
   const novo = () => ({ step: 0, nome: "", voto: {}, slot: "" });
   let S = novo();

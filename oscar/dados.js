@@ -22,6 +22,10 @@ window.OSCAR = {
   escolhas: 3,
   finalistas: 4,
   prazo: null,
+  // Rodada da versão de teste (?teste=1). Para zerar os testes, suba este número: o site passa a gravar em
+  // documentos de teste novos e o painel e a contagem leem só a rodada atual (o banco não deixa apagar).
+  // 16/dez: o Eduardo pediu "resete todos os testes" -> rodada 2.
+  rodadaTeste: 2,
   // Quem pode ser indicado: nomes de cada turma (lista do Eduardo, 16/dez). Se as listas ficarem vazias,
   // a aba "Quem pode ser indicado" e os atalhos de nomes somem do site. "um" diferencia nomes repetidos
   // entre turmas; "rotulo" troca esse complemento para um nome (Victor primo e Victor namorado da Maria Eduarda

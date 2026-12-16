@@ -71,7 +71,7 @@ async function abrir(x) {
 }
 
 /* ---------- leitura ---------- */
-const prefixo = teste => teste ? "oscar26teste" : "oscar26";
+const prefixo = teste => teste ? "oscar26teste" + (OSCAR.rodadaTeste > 1 ? "r" + OSCAR.rodadaTeste : "") : "oscar26"; // rodada atual dos testes
 async function lerIndicacoes(teste) {
   return Promise.all(OSCAR.academicos.map(async nome => {
     const d = await ler(prefixo(teste) + "ind" + (await hashHex("oscar26|ind|" + nome)).slice(0, 30));
