@@ -75,6 +75,7 @@ async function lerIndicacoes(teste) {
   return Promise.all(OSCAR.academicos.map(async nome => {
     const d = await ler(prefixo(teste) + "ind" + (await hashHex("oscar26|ind|" + nome)).slice(0, 30));
     if (!d) return { nome };
+    if (d.t < (Date.parse(OSCAR.valeDesde || "") || 0)) return { nome, zerada: true }; // enviada antes do recomeço: não conta
     try { const f = await abrir(d.x); return { nome, t: d.t, antigo: !!f.antigo, f: f.antigo ? null : f }; }
     catch (e) { return { nome, t: d.t, erro: true }; }
   }));
@@ -159,6 +160,7 @@ async function telaIndicacoes(box) {
     f.f ? el("span", { class: "q ok", text: "enviou " + hora(f.t) + " · " + cats.filter(c => valores((f.f.resp || {})[c.id]).length).length + " de " + cats.length + " categorias" })
       : f.antigo ? el("span", { class: "q velha", text: "enviou antes do painel: peça para reenviar pelo link" })
       : f.erro ? el("span", { class: "q velha", text: "ficha ilegível" })
+      : f.zerada ? el("span", { class: "q", text: "ainda não enviou (a ficha antiga foi zerada)" })
       : el("span", { class: "q", text: "ainda não enviou" }));
   const partes = [
     el("h2", { text: ok.length + " de " + OSCAR.academicos.length + " acadêmicos enviaram" }),

@@ -24,8 +24,12 @@ window.OSCAR = {
   prazo: null,
   // Rodada da versão de teste (?teste=1). Para zerar os testes, suba este número: o site passa a gravar em
   // documentos de teste novos e o painel e a contagem leem só a rodada atual (o banco não deixa apagar).
-  // 16/dez: o Eduardo pediu "resete todos os testes" -> rodada 2.
-  rodadaTeste: 2,
+  // 16/dez: o Eduardo pediu "resete todos os testes" -> rodada 2. 17/dez: "reinicie todas as respostas" -> rodada 3.
+  rodadaTeste: 3,
+  // Só contam as indicações enviadas a partir deste momento (17/dez: "reinicie todas as respostas, vai começar a valer agora").
+  // As fichas anteriores continuam guardadas no banco (ele não deixa apagar), mas o site, o painel e a contagem ignoram.
+  // Cópia de tudo o que existia: oscar-da-familia/backup-antes-de-zerar-2026-12-17/. Para desfazer, apague esta linha.
+  valeDesde: "2026-12-17T18:00:00-03:00",
   // Quem pode ser indicado: nomes de cada turma (lista do Eduardo, 16/dez). Se as listas ficarem vazias,
   // a aba "Quem pode ser indicado" e os atalhos de nomes somem do site. "um" diferencia nomes repetidos
   // entre turmas; "rotulo" troca esse complemento para um nome (Victor primo e Victor namorado da Maria Eduarda

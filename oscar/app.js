@@ -33,6 +33,12 @@ async function pedir(url, opt) {
   }
 }
 async function existe(id) { const r = await pedir(docUrl(id)); if (r.status === 404) return false; if (!r.ok) throw new Error("HTTP " + r.status); return true; }
+// ficha que vale: existe e foi enviada depois do recomeço (OSCAR.valeDesde); as anteriores foram zeradas
+const VALE_DESDE = Date.parse(OSCAR.valeDesde || "") || 0;
+async function enviouValendo(id) {
+  const r = await pedir(docUrl(id)); if (r.status === 404) return false; if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json(); return +((j.fields && j.fields.t && j.fields.t.integerValue) || 0) >= VALE_DESDE;
+}
 // soNovo: só cria (falha com "ocupado" se o documento já existe)
 async function gravar(id, x, soNovo) {
   const r = await pedir(docUrl(id, soNovo ? "&currentDocument.exists=false" : ""), {
@@ -184,6 +190,8 @@ function faseIndicacoes(FIXO) {
   const novo = () => ({ step: 0, nome: FIXO || "", resp: {}, extra: {}, porque: "" });
   let S = novo();
   try { const o = JSON.parse(localStorage.getItem(STORE) || "null"); if (o && typeof o === "object") S = Object.assign(S, o); } catch (e) {}
+  // rascunho de quem enviou antes do recomeço: começa do zero
+  if (S.enviadoEm && S.enviadoEm < VALE_DESDE) S = novo();
   if (FIXO) S.nome = FIXO;
   if (!(S.step >= 0 && S.step < ORDEM.length)) S.step = 0;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} };
@@ -247,7 +255,7 @@ function faseIndicacoes(FIXO) {
         onclick: () => { if (!S.nome) { err.textContent = "Toque no seu nome para continuar."; return; } go(S.step + 1); } }))));
     // marca quem já enviou (sem mostrar nada do conteúdo)
     OSCAR.academicos.forEach(async n => {
-      try { if (await existe(await idIndicacao(n))) { enviados[n] = true; const b = grid.querySelector('[data-nome="' + n + '"]'); if (b && !b.querySelector(".ja")) b.append(marca(n)); } } catch (e) {}
+      try { if (await enviouValendo(await idIndicacao(n))) { enviados[n] = true; const b = grid.querySelector('[data-nome="' + n + '"]'); if (b && !b.querySelector(".ja")) b.append(marca(n)); } } catch (e) {}
     });
   }
 
@@ -256,7 +264,7 @@ function faseIndicacoes(FIXO) {
   if (PRAZO && Date.now() >= PRAZO && !TESTE) return fechar();
   cronometro("Indicações abertas", TESTE ? null : fechar);
 
-  if (FIXO) idIndicacao(FIXO).then(existe).then(v => { if (v) enviados[FIXO] = true; }).catch(() => {});
+  if (FIXO) idIndicacao(FIXO).then(enviouValendo).then(v => { if (v) enviados[FIXO] = true; }).catch(() => {});
 
   function bloco(b) {
     const cats = b.cats.map(c => {
