@@ -14,7 +14,7 @@ window.OSCAR = {
     "d63dd0fa3472fe0bf8489f7d": "Weslene",
     "90736ea164aa43bb6e8cfd2e": "Cristiane",
   },
-  lembrete: "Lembrete: dos nomes que você escolher em cada categoria, pelo menos um deve ser do seu núcleo.",
+  lembrete: "Lembrete: em cada categoria, pelo menos 1 nome do seu núcleo.",
   // Regras das indicações (Eduardo, 16/dez): só tocando nos nomes da lista ("outro nome" só para exceção);
   // cada acadêmico escolhe até "escolhas" nomes por categoria e os "finalistas" mais citados vão para a votação.
   // Categorias com pouca gente têm números próprios. "prazo": quando as indicações fecham, com fuso de Brasília
@@ -31,11 +31,12 @@ window.OSCAR = {
   // entre turmas; "rotulo" troca esse complemento para um nome (Victor primo e Victor namorado da Maria Eduarda
   // aparecem juntos como "Victor (primo)" e "Victor (da Maria Eduarda)").
   turmas: {
-    primos:    { titulo: "Primos e primas", um: "primo", nomes: ["Eduardo", "Maria Clara", "Gabriel", "João Paulo", "Jordana", "Maria Eduarda", "Ana Júlia", "Victor", "Geovana"] },
-    tios:      { titulo: "Tios e tias", um: "tio", nomes: ["Fernanda", "Wesley", "Weslene", "Ronivaldo", "Wellington", "Ana Paula", "William", "Alessandra", "Uesclei", "Ângela"] },
+    primos:    { titulo: "Primos e primas", um: "primo", nomes: ["Eduardo", "Maria Clara", "Gabriel", "João Paulo", "Jordana", "Maria Eduarda", "Ana Júlia", "Victor", "Geovana", "Vanessa"] },
+    tios:      { titulo: "Tios e tias", um: "tio", nomes: ["Fernanda", "Wesley", "Weslene", "Ronivaldo", "Wellington", "Ana Paula", "William", "Alessandra", "Uesclei", "Ângela", "Tio Dimas", "Tia Maria", "Marilene", "Divino"] },
     agregados: { titulo: "Agregados", um: "agregado", rotulo: { "Victor": "da Maria Eduarda" }, nomes: ["Louizy", "Luiz Felipe", "Victor", "Vitor Hugo"] },
     avos:      { titulo: "Vô e vó", um: "vô ou vó", menos: "o vô e a vó", nomes: ["Vô", "Vó"] },
     amigos:    { titulo: "Amigos da família", um: "amigo", nomes: ["Cristiane", "Ericke", "Waldir", "Glória", "Joaquim"] },
+    coracao:   { titulo: "Família do coração", um: "família do coração", nomes: ["Elaine", "Giovana (neta do tio Dimas)"] },
   },
   // "podem" (no bloco ou na categoria) diz de quais turmas saem os nomes que podem ser indicados.
   // Em cada categoria, "indicados" recebe os finalistas quando a votação abrir.
@@ -48,11 +49,11 @@ window.OSCAR = {
         { id: "coringa", titulo: "Primo Coringa", dica: "O primo ou a prima que topa tudo e se encaixa em qualquer turma.", explica: "É quem você chama e ele vai: ajuda na mudança, vai no programa de última hora, brinca com a criançada, conversa com os mais velhos e se dá bem com todo mundo. Não precisa ser o mais animado; precisa ser o mais disponível e o que combina com qualquer grupo.", indicados: [] },
       ] },
     { id: "escolha", titulo: "Família por Escolha", emoji: "🤝",
-      desc: "Concorrem os agregados e os amigos da família.",
+      desc: "Concorrem os agregados, os amigos e a família do coração.",
       cats: [
         { id: "agregado", titulo: "Agregado do Ano", podem: ["agregados"], escolhas: 2, finalistas: 3, dica: "Quem entrou na família pelo casamento ou namoro e mais se enturmou neste ano.", explica: "Concorrem genros, noras, cunhados, maridos, esposas, namorados e namoradas. Vence quem em 2026 mais virou \"de casa\": aparece nos encontros, participa do grupo, já entende as piadas internas e ajuda quando precisa. Amigos que não são parentes não entram aqui: eles concorrem nas duas categorias seguintes.", indicados: [] },
-        { id: "participacao", titulo: "Participação Especial", podem: ["amigos"], escolhas: 2, finalistas: 3, dica: "O amigo ou a amiga da família que marcou o ano de 2026.", explica: "Para amigos que não são parentes. Este prêmio olha só para 2026: vale quem fez algo marcante neste ano, como aparecer num momento importante, ajudar numa hora difícil ou animar uma festa. Pode ganhar até quem conheceu a família há pouco. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se não, é aqui. Se sim, é Sobrenome Honorário.", indicados: [] },
-        { id: "sobrenome", titulo: "Sobrenome Honorário", podem: ["amigos"], escolhas: 2, finalistas: 3, dica: "O amigo ou a amiga de longa data que já é da família.", explica: "Para amigos que não são parentes. Este prêmio olha a história toda, não só 2026: é de quem está há tantos anos por perto que ninguém mais lembra que não é parente, tem lugar garantido na mesa e é chamado para tudo. O que aconteceu neste ano não conta. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se sim, é aqui. Se não, é Participação Especial.", indicados: [] },
+        { id: "participacao", titulo: "Participação Especial", podem: ["amigos", "coracao"], dica: "O amigo ou a amiga da família que marcou o ano de 2026.", explica: "Para amigos que não são parentes. Este prêmio olha só para 2026: vale quem fez algo marcante neste ano, como aparecer num momento importante, ajudar numa hora difícil ou animar uma festa. Pode ganhar até quem conheceu a família há pouco. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se não, é aqui. Se sim, é Sobrenome Honorário.", indicados: [] },
+        { id: "sobrenome", titulo: "Sobrenome Honorário", podem: ["amigos", "coracao"], dica: "O amigo ou a amiga de longa data que já é da família.", explica: "Para amigos que não são parentes. Este prêmio olha a história toda, não só 2026: é de quem está há tantos anos por perto que ninguém mais lembra que não é parente, tem lugar garantido na mesa e é chamado para tudo. O que aconteceu neste ano não conta. Na dúvida, pergunte: se essa pessoa tivesse sumido em 2026, ainda mereceria? Se sim, é aqui. Se não, é Participação Especial.", indicados: [] },
       ] },
     { id: "tios", titulo: "Tios, Tias e Avós", emoji: "💃", podem: ["tios", "avos"],
       desc: "Concorrem os tios e as tias, e também o vô e a vó. Só na Mão na Massa os dois ficam fora de concurso.",
@@ -62,13 +63,13 @@ window.OSCAR = {
         { id: "massa", titulo: "Mão na Massa", prato: true, podem: ["tios"], dica: "Quem faz a melhor comida da família, depois da vó (ela fica fora de concurso).", explica: "Pense em quem cozinha o prato que todo mundo espera nos almoços e nas festas: o doce que acaba primeiro, o tempero que ninguém consegue copiar, a receita que todo mundo pede. Toque no nome e escreva o prato que faz essa pessoa merecer o prêmio.", ph: "Ex.: Tia Fulana, pelo pudim", indicados: [] },
         { id: "brasa", titulo: "Mestre da Brasa", prato: "opcional", dica: "Quem faz o melhor churrasco da família.", explica: "É quem acerta o ponto da carne, cuida da churrasqueira o dia inteiro sem reclamar e não deixa faltar nada no prato de ninguém. Se quiser, escreva também a especialidade da pessoa no espaço que aparece depois de tocar no nome: picanha, costela, linguiça, pão de alho...", ph: "Nome (e a especialidade, se quiser)", indicados: [] },
       ] },
-    { id: "geral", titulo: "Geral", emoji: "🏆", podem: ["primos", "tios", "avos", "agregados", "amigos"],
+    { id: "geral", titulo: "Geral", emoji: "🏆", podem: ["primos", "tios", "avos", "agregados", "amigos", "coracao"],
       desc: "Aqui todo mundo concorre junto: primos, tios, agregados e amigos. O vô e a vó entram no Garfo de Ouro e na Dupla Inseparável.",
       cats: [
         { id: "garfo", titulo: "Garfo de Ouro", dica: "Quem nunca recusa uma repetida.", explica: "O primeiro da fila do almoço, o último a sair da mesa, quem sempre acha espaço para mais um pedaço de sobremesa. É uma homenagem carinhosa a quem mais aproveita (e elogia) a comida da família.", indicados: [] },
-        { id: "casal", titulo: "Casal do Ano", podem: ["primos", "tios", "agregados", "amigos"], dica: "O casal que mais brilhou neste ano.", explica: "Pode ser por um acontecimento de 2026, como casamento, noivado, bodas, bebê a caminho, casa nova ou a viagem dos sonhos, ou simplesmente por ser o casal mais parceiro e animado do ano. Vale casal de qualquer idade, casado ou namorando.", ph: "Os dois nomes", par: true, indicados: [] },
+        { id: "casal", titulo: "Casal do Ano", podem: ["primos", "tios", "agregados", "amigos", "coracao"], dica: "O casal que mais brilhou neste ano.", explica: "Pode ser por um acontecimento de 2026, como casamento, noivado, bodas, bebê a caminho, casa nova ou a viagem dos sonhos, ou simplesmente por ser o casal mais parceiro e animado do ano. Vale casal de qualquer idade, casado ou namorando.", ph: "Os dois nomes", par: true, indicados: [] },
         { id: "dupla", titulo: "Dupla Inseparável", dica: "Duas pessoas que estão sempre juntas, sem ser casal.", explica: "Irmãos, primos, mãe e filha, tia e sobrinho, vó e neta, cunhadas, amigos: onde um está, o outro está do lado. São os que chegam juntos, saem juntos e aprontam juntos nas festas.", ph: "Os dois nomes", par: true, indicados: [] },
-        { id: "sumido", titulo: "Sumido do Ano", podem: ["primos", "tios", "agregados", "amigos"], dica: "Quem menos apareceu neste ano. É de brincadeira!", explica: "Quem sumiu do grupo, faltou aos almoços e só deu sinal de vida no aniversário. Ninguém fica chateado: o prêmio é um convite carinhoso para aparecer mais em 2027.", indicados: [] },
+        { id: "sumido", titulo: "Sumido do Ano", podem: ["primos", "tios", "agregados", "amigos", "coracao"], dica: "Quem menos apareceu neste ano. É de brincadeira!", explica: "Quem sumiu do grupo, faltou aos almoços e só deu sinal de vida no aniversário. Ninguém fica chateado: o prêmio é um convite carinhoso para aparecer mais em 2027.", indicados: [] },
       ] },
   ],
 };

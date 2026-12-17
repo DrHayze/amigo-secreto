@@ -170,7 +170,7 @@ async function telaIndicacoes(box) {
       "Até lá, nem você vê o que cada um indicou: se o placar fosse abrindo, daria para descobrir a indicação de cada acadêmico pela ordem dos envios."));
     return box.replaceChildren(...partes);
   }
-  partes.push(el("p", { class: "nota", style: "text-align:left", text: "Em cada categoria, os " + (OSCAR.finalistas || 3) + " mais citados viram finalistas (nas categorias com pouca gente, 3). Se houver empate na linha de corte, ele aparece marcado: aí a decisão é sua. Quem indicou quem não aparece em lugar nenhum." }));
+  partes.push(el("p", { class: "nota", style: "text-align:left", text: "Em cada categoria, os mais citados viram finalistas (quantos, aparece ao lado do nome da categoria). Se houver empate na linha de corte, ele aparece marcado: aí a decisão é sua. Quem indicou quem não aparece em lugar nenhum." }));
   OSCAR.blocos.forEach(b => {
     partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
     b.cats.forEach(c => {

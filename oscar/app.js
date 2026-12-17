@@ -207,28 +207,28 @@ function faseIndicacoes(FIXO) {
     return fim();
   }
 
-  // categorias com pouca gente, que têm limite menor (ex.: "; no Agregado do Ano, até 2")
+  // categorias com pouca gente, que têm limite menor: " (no Agregado do Ano, até 2)"
   function menores() {
     const geral = OSCAR.escolhas || 1, por = {};
     BLOCOS.forEach(b => b.cats.forEach(c => { const m = maxDe(c); if (m < geral) (por[m] = por[m] || []).push(c.titulo); }));
-    return Object.keys(por).map(m => "; " + juntar(por[m].map(t => (/^(Participação|Mão)/.test(t) ? "na " : "no ") + t)) + ", que têm menos gente, até " + m).join("");
+    const nome = t => (/^(Participação|Mão)/.test(t) ? "na " : "no ") + t;
+    const ms = Object.keys(por);
+    return ms.length ? " (" + ms.map(m => (por[m].length <= 2 ? juntar(por[m].map(nome)) : "em " + por[m].length + " categorias com pouca gente") + ", até " + m).join("; ") + ")" : "";
   }
+  // Abertura enxuta (pedido do Eduardo, 17/dez): o resto (pares, prato, outro nome, vô e vó) aparece na própria categoria.
   function intro() {
+    const n = OSCAR.escolhas || 1;
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: FIXO ? FIXO + ", você agora faz parte da Academia da Família" : "Você agora faz parte da Academia da Família" }),
-      el("p", { class: "lede", text: "Sua missão é indicar quem merece concorrer em cada categoria do Oscar da Família 2026. As indicações de vocês ajudam a montar a lista de indicados, e os vencedores só serão revelados na grande noite." }),
-      sigilo("Indicações sigilosas", "Ninguém vai saber quem você indicou, nem os organizadores. O placar só abre quando as indicações terminam, e a família conhece só os finalistas."),
-      el("h3", { text: "O que é um núcleo" }),
-      el("p", { text: "Cada um dos 5 filhos da vó forma um núcleo, junto com a própria família: cônjuge, filhos, netos e agregados da casa." }),
+      el("p", { class: "lede", text: "Sua missão é indicar quem merece concorrer em cada categoria. Os mais indicados viram finalistas, e a família vota neles." }),
       el("h3", { text: "Como indicar" }),
-      lista(["Em cada categoria, toque nos nomes da lista para escolher. Você pode escolher até " + (OSCAR.escolhas || 1) + " nomes" + menores() + ".",
-        "Dos nomes que você escolher em cada categoria, pelo menos um deve ser do seu próprio núcleo (quando tiver alguém dele na lista): ninguém conhece melhor a sua turma do que você.",
-        "No Casal do Ano e na Dupla Inseparável, toque nas duas pessoas para formar o par. Na Mão na Massa, escreva o prato de quem você escolher.",
-        "Se faltar alguém na lista, use \"Escrever outro nome\". É só para exceções.",
-        "Tente indicar pelo menos um nome em cada categoria. Se ninguém combinar mesmo, pode deixar em branco.",
-        "O vô e a vó também podem ser indicados, mas só no Pé de Valsa, no Contador de Causo, no Mestre da Brasa, no Garfo de Ouro e na Dupla Inseparável. Nas outras categorias eles ficam fora de concurso."].concat(OSCAR.finalistas ? ["Os " + OSCAR.finalistas + " nomes mais indicados de cada categoria viram os finalistas da votação."] : [])),
-      botaoLista("Ver quem pode ser indicado"),
-      el("p", { class: "segredo", text: "Tudo aqui é segredo da Academia. Não conte suas indicações pra ninguém." }),
+      lista(["Em cada categoria, toque em até " + n + " nomes" + menores() + ".",
+        "Pelo menos 1 deles deve ser do seu núcleo."].concat(OSCAR.finalistas ? ["Os " + OSCAR.finalistas + " mais indicados de cada categoria viram finalistas."] : [])),
+      el("div", { class: "nucleo" },
+        el("strong", { text: "O que é o seu núcleo" }),
+        el("p", { text: "O vô e a vó tiveram 5 filhos. Cada filho ou filha forma um núcleo com a própria família: cônjuge, filhos, netos e quem namora ou é casado com eles." }),
+        el("p", { text: "Ou seja: seu núcleo é o \"galho\" da família de onde você vem. Se você entrou na família por casamento ou namoro, é o núcleo da pessoa com quem você está. Amigos da família indicam livremente." })),
+      sigilo("Indicações sigilosas", "Ninguém vai saber quem você indicou, nem os organizadores."),
       el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: Object.values(S.resp).some(v => valores(v).length) ? "Continuar minhas indicações" : "Começar as indicações" }))));
   }
 

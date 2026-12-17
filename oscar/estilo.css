@@ -231,3 +231,9 @@ details.outro summary:hover{color:var(--champanhe)}
 .sigilo.mini strong{font-size:18px;margin:0}
 .sigilo.mini p{font-size:14.5px}
 .fim .sigilo{max-width:380px;margin-left:auto;margin-right:auto}
+
+/* Abertura das indicações: o que é o núcleo */
+.nucleo{margin:20px 0 4px;padding:16px 16px 14px;border:1px solid var(--linha);border-left:2px solid var(--ouro);background:rgba(201,163,78,.04)}
+.nucleo strong{display:block;font:500 21px/1.2 var(--display);color:var(--champanhe);margin-bottom:6px}
+.nucleo p{margin:0;font-size:15.5px;line-height:1.55;color:#ddd3bd}
+.nucleo p+p{margin-top:8px}
