@@ -33,7 +33,7 @@ window.OSCAR = {
   turmas: {
     primos:    { titulo: "Primos e primas", um: "primo", nomes: ["Eduardo", "Maria Clara", "Gabriel", "João Paulo", "Jordana", "Maria Eduarda", "Ana Júlia", "Victor", "Geovana"] },
     tios:      { titulo: "Tios e tias", um: "tio", nomes: ["Fernanda", "Wesley", "Weslene", "Ronivaldo", "Wellington", "Ana Paula", "William", "Alessandra", "Uesclei", "Ângela"] },
-    agregados: { titulo: "Agregados", um: "agregado", rotulo: { "Victor": "da Maria Eduarda" }, nomes: ["Louizy", "Luís Felipe", "Victor", "Vitor Hugo"] },
+    agregados: { titulo: "Agregados", um: "agregado", rotulo: { "Victor": "da Maria Eduarda" }, nomes: ["Louizy", "Luiz Felipe", "Victor", "Vitor Hugo"] },
     avos:      { titulo: "Vô e vó", um: "vô ou vó", menos: "o vô e a vó", nomes: ["Vô", "Vó"] },
     amigos:    { titulo: "Amigos da família", um: "amigo", nomes: ["Cristiane", "Ericke", "Waldir", "Glória", "Joaquim"] },
   },
