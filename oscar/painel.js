@@ -4,6 +4,8 @@
    Sigilo: mostra quem já enviou/votou, nunca quem indicou quem nem o voto de cada um; placar e totais só depois que a fase fecha. */
 (() => {
 "use strict";
+// celulares antigos (iOS < 14, Chrome < 86) não têm replaceChildren: sem isto a página fica em branco
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...nos) { while (this.lastChild) this.removeChild(this.lastChild); this.append(...nos); };
 const OSCAR = window.OSCAR, CHAVE = window.PAINEL_CHAVE;
 const FB = { apiKey: "AIzaSyAbsbYtIctQv0Phy0EX5CMz5HAqDNWhc3E", projectId: "amigo-secreto-6c3a4" };
 const DOC_BASE = window.OSCAR_DOC_BASE || "https://firestore.googleapis.com/v1/projects/" + FB.projectId + "/databases/(default)/documents/c/";

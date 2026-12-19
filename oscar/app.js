@@ -4,6 +4,8 @@
    do Oscar (ids começando com "oscar26"); só a contagem, com a chave privada, lê. */
 (() => {
 "use strict";
+// celulares antigos (iOS < 14, Chrome < 86) não têm replaceChildren: sem isto a página fica em branco
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...nos) { while (this.lastChild) this.removeChild(this.lastChild); this.append(...nos); };
 const OSCAR = window.OSCAR;
 const params = new URLSearchParams(location.search);
 const PREVIA = params.get("previa") === "votacao";          // mostra a votação com nomes de exemplo, sem guardar nada
