@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#060504">
+<title>Oscar da Família 2026 · Votação</title>
+<meta property="og:title" content="Oscar da Família 2026 · Votação">
+<meta property="og:description" content="A família decide quem leva o Oscar. Vote nos indicados de cada categoria!">
+<meta property="og:image" content="https://drhayze.github.io/amigo-secreto/oscar/votacao/capa-votacao.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../estilo.css?v=10">
+<link rel="stylesheet" href="votacao.css?v=1">
+</head>
+<body>
+<div class="ala esq" aria-hidden="true"></div><div class="ala dir" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="hero">
+    <div class="burst" aria-hidden="true"></div>
+    <svg class="corner tl" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/><path d="M1 12h5M12 1v5"/></g><rect x="9" y="9" width="5" height="5" transform="rotate(45 11.5 11.5)" fill="currentColor"/></svg><svg class="corner tr" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/><path d="M1 12h5M12 1v5"/></g><rect x="9" y="9" width="5" height="5" transform="rotate(45 11.5 11.5)" fill="currentColor"/></svg><svg class="corner bl" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/><path d="M1 12h5M12 1v5"/></g><rect x="9" y="9" width="5" height="5" transform="rotate(45 11.5 11.5)" fill="currentColor"/></svg><svg class="corner br" viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1 33V1h32"/><path d="M6 33V6h27"/><path d="M1 12h5M12 1v5"/></g><rect x="9" y="9" width="5" height="5" transform="rotate(45 11.5 11.5)" fill="currentColor"/></svg>
+    <svg class="statue" viewBox="0 0 60 150" aria-hidden="true"><defs><linearGradient id="gh" x1="0" x2="1"><stop offset="0" stop-color="#7a5a22"/><stop offset=".38" stop-color="#f7e9bb"/><stop offset=".55" stop-color="#d3b05c"/><stop offset="1" stop-color="#8a6a2f"/></linearGradient></defs>
+      <g fill="url(#gh)"><circle cx="30" cy="12" r="7.5"/><path d="M22 21 Q30 18 38 21 L40 34 Q41 44 37 52 L36 78 Q35 96 33 112 L27 112 Q25 96 24 78 L23 52 Q19 44 20 34 Z"/><path d="M20 33 Q17 42 22 50 L25 49 Q22 42 24 34 Z M40 33 Q43 42 38 50 L35 49 Q38 42 36 34 Z"/><rect x="22" y="112" width="16" height="4" rx="1"/><rect x="16" y="117" width="28" height="9" rx="1.5"/><rect x="11" y="127" width="38" height="15" rx="2"/></g></svg>
+    <h1>Oscar da Família</h1>
+    <div class="year" aria-label="2026"><i></i>2026<i></i></div>
+    <p class="sub" id="sub">Votação da família</p>
+  </header>
+
+  <ol class="steps hidden" id="prog" aria-hidden="true"></ol>
+  <div class="step-label hidden" id="stepLabel"></div>
+
+  <main id="app"></main>
+  <noscript><div class="sheet"><p>A votação precisa de JavaScript ligado no navegador.</p></div></noscript>
+  <footer>Oscar da Família, edição de 2026</footer>
+</div>
+
+<script>
+/* Carrega, nesta ordem: as categorias e os finalistas (../dados.js, o mesmo arquivo das indicações), a configuração
+   da votação (config.js) e a página (votacao.js). O "?t=" muda a cada minuto: quando a votação abrir ou fechar,
+   ninguém fica preso numa cópia antiga guardada pelo navegador. */
+(function () {
+  var t = Math.floor(Date.now() / 60000), fila = ["../dados.js", "config.js", "votacao.js"];
+  // escrito do jeito antigo de propósito: tem que funcionar até no celular em que a página não funciona
+  function aviso(texto) {
+    var app = document.getElementById("app"), sec = document.createElement("section"), p = document.createElement("p");
+    sec.className = "sheet"; p.textContent = texto; sec.appendChild(p);
+    while (app.firstChild) app.removeChild(app.firstChild);
+    app.appendChild(sec);
+  }
+  (function proximo() {
+    var s = document.createElement("script");
+    s.src = fila.shift() + "?t=" + t;
+    s.onload = function () {
+      if (fila.length) return proximo();
+      // a página monta a primeira tela assim que carrega; se não montou, este celular não conseguiu abrir a votação
+      if (!document.querySelector("#app section")) aviso("Este celular não conseguiu abrir a votação. Atualize a página. Se continuar assim, vote pelo celular de outra pessoa: dá para mais de uma pessoa votar no mesmo aparelho.");
+    };
+    s.onerror = function () { aviso("Não consegui carregar a votação. Confira a internet e atualize a página."); };
+    document.body.appendChild(s);
+  })();
+})();
+</script>
+</body>
+</html>

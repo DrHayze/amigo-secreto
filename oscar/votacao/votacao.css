@@ -1,0 +1,50 @@
+/* Votação da família: só o que a página da votação tem de próprio.
+   O visual base (cores, tipos, folha, botões, cédula, cronômetro, selo de sigilo) vem do ../estilo.css. */
+
+/* Quem está votando: os nomes da família, por turma */
+.turma h3{margin:24px 0 10px}
+.eleitores{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.eleitor{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:54px;padding:10px 8px;border:1px solid var(--linha);border-radius:0;background:rgba(201,163,78,.03);
+  color:var(--marfim);font:500 19px/1.15 var(--display);text-align:center;transition:border-color .2s,background .2s}
+.eleitor:hover{border-color:var(--ouro)}
+.eleitor small{font:400 12.5px/1.2 var(--texto);color:var(--fumaca)}
+.eleitor[aria-pressed="true"]{background:var(--foil);background-size:200% 100%;color:#1c1508;border-color:transparent}
+.eleitor[aria-pressed="true"] small{color:#3b2c0e}
+@media (max-width:340px){.eleitores{grid-template-columns:1fr}}
+
+/* Quem não está na lista escreve o nome */
+details.fora{margin:26px 0 0;padding-top:12px;border-top:1px solid var(--linha-fraca)}
+details.fora summary,details.sobre summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:9px;color:var(--fumaca);font-size:15px}
+details.fora summary{padding:8px 0}
+details.fora summary::-webkit-details-marker,details.sobre summary::-webkit-details-marker{display:none}
+details.fora summary::before,details.sobre summary::before{content:"";flex:0 0 auto;width:6px;height:6px;transform:rotate(45deg);border:1px solid var(--fumaca)}
+details.fora[open] summary::before,details.sobre[open] summary::before{background:var(--fumaca)}
+details.fora summary:hover,details.sobre summary:hover{color:var(--champanhe)}
+details.fora label{display:block;margin:8px 0 0;color:#ddd3bd;font-size:15.5px}
+
+/* Cédula */
+.indicados-sao{margin:-2px 0 8px;font:italic 400 21px/1.3 var(--display);color:var(--ouro)}
+details.sobre{margin:2px 0 4px}
+details.sobre summary{padding:6px 0;font-size:14.5px}
+details.sobre p{margin:2px 0 6px;padding-left:12px;border-left:1px solid var(--linha);color:var(--fumaca);font-size:15px;line-height:1.55;max-width:none}
+.opcao .quem{display:flex;flex-direction:column;gap:3px;min-width:0}
+.opcao small{font:400 14px/1.3 var(--texto);color:var(--fumaca)}
+.opcao[aria-checked="true"] small{color:#3b2c0e}
+
+/* Revisão: em nome de quem o voto vai */
+.vota-como{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 2px;color:var(--fumaca);font-size:15.5px}
+.vota-como strong{font:500 21px/1.25 var(--display);color:var(--champanhe)}
+.vota-como .link{padding:6px 2px;font-size:14.5px}
+
+/* Fim: o voto vai para o envelope lacrado */
+.envelope{display:block;width:132px;height:92px;margin:2px auto 18px;filter:drop-shadow(0 6px 18px rgba(201,163,78,.32))}
+.envelope .lacre{transform-box:view-box;transform-origin:66px 56px;animation:lacra .7s cubic-bezier(.2,.9,.3,1.25) .3s both}
+@keyframes lacra{from{opacity:0;transform:scale(2.1) rotate(-18deg)}to{opacity:1;transform:none}}
+.fim .acoes + .acoes{margin-top:0}
+@media (prefers-reduced-motion:reduce){.envelope .lacre{animation:none}.eleitor{transition:none}}
+
+/* Quem já votou neste celular; aviso de que enviar de novo troca o voto */
+.eleitor .ja{font:italic 400 12.5px/1.2 var(--display);color:var(--ouro)}
+.eleitor[aria-pressed="true"] .ja{color:#3b2c0e}
+.nota.troca{text-align:left;margin:6px 0 0}
