@@ -22,7 +22,11 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 const clean = s => String(s || "").replace(/\s+/g, " ").trim();
-const norm = s => clean(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9& ]+/g, " ").replace(/\s+/g, " ").trim();
+const semAcento = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// palavras que só o acento separa na lista da família ("Vô" e "Vó") ficam com o acento; sem isto viravam a mesma pessoa
+const porBase = {}; Object.values(OSCAR.turmas || {}).flatMap(t => t.nomes || []).flatMap(n => String(n).normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u)).filter(Boolean).forEach(w => (porBase[semAcento(w)] = porBase[semAcento(w)] || new Set()).add(w));
+const soAcento = new Set(Object.values(porBase).filter(x => x.size > 1).flatMap(x => [...x]));
+const norm = s => clean(s).normalize("NFC").toLowerCase().split(/([^\p{L}\p{N}&]+)/u).map(w => soAcento.has(w) ? w : semAcento(w)).join("").replace(/[^\p{L}\p{N}& ]+/gu, " ").replace(/\s+/g, " ").trim();
 const maius = s => (s.match(/\p{Lu}/gu) || []).length;
 const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
 const hora = t => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
