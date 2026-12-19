@@ -12,6 +12,24 @@ window.OSCAR_VOTACAO = {
   // Quem vota: todos os nomes das turmas do dados.js aparecem para a pessoa tocar no próprio nome (quem não estiver na lista
   // escreve o nome). Aqui entra quem vota mas não concorre, ex.: { titulo: "Mais gente da família", nomes: ["Fulano", "Sicrana"] }.
   eleitores: [],
+  // Título de uma turma na tela "Quem está votando?", quando o título do dados.js não serve para a família toda.
+  // 19/dez: o Eduardo pediu para não usar "família do coração" (pode constranger os parentes do lado da irmã da vó).
+  // "um" é o complemento que aparece quando um nome dessa turma se repete em outra.
+  turmas: { coracao: { titulo: "Mais gente da família", um: "da família" } },
+  // Personalidade do Ano (19/dez, decisão do Eduardo): a primeira fase é aqui, na última etapa do voto. Cada pessoa escolhe
+  // UM nome entre todos os das turmas do dados.js, menos os de "fora". Os "finalistas" mais votados vão para a final em
+  // papel, na noite da festa, e só são revelados lá (o apurar-votos.js diz quem são, depois que a votação fecha).
+  // Em "fora", escreva o nome como aparece na lista de quem vota (o acento conta: "Vô" e "Vó" são duas pessoas).
+  // A bebê não está em nenhuma turma, então não tem como ser escolhida; quem só vota (lista "eleitores") também não concorre.
+  // "nota" é a frase que explica na tela quem ficou de fora. null no lugar de tudo = a pergunta some e a votação fica só com os blocos.
+  personalidade: {
+    titulo: "Personalidade do Ano",
+    finalistas: 4,
+    fora: ["Vô", "Vó"],
+    nota: "O vô e a vó ficam fora de concurso nesta categoria.",
+    dica: "Quem mais marcou o ano da família em 2026.",
+    explica: "É o prêmio principal da noite, e nele todo mundo concorre junto. Pense em quem foi a cara de 2026 na família: quem esteve presente, juntou as pessoas, ajudou, alegrou e deixou história para contar.",
+  },
   // Detalhe que aparece embaixo do nome de um indicado, ex. o prato na Mão na Massa: { massa: { "Fulana": "pudim" } }.
   detalhes: {},
   // Explicação de cada prêmio para quem vota, só onde o texto do dados.js traz instruções que eram para a Academia

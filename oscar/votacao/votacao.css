@@ -1,17 +1,23 @@
 /* Votação da família: só o que a página da votação tem de próprio.
    O visual base (cores, tipos, folha, botões, cédula, cronômetro, selo de sigilo) vem do ../estilo.css. */
 
-/* Quem está votando: os nomes da família, por turma */
+/* Quem está votando: os nomes da família, por turma. A Personalidade do Ano usa os mesmos botões de nome (.pessoa). */
 .turma h3{margin:24px 0 10px}
-.eleitores{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.eleitor{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+.eleitores,.pessoas{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.eleitor,.pessoa{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   min-height:54px;padding:10px 8px;border:1px solid var(--linha);border-radius:0;background:rgba(201,163,78,.03);
   color:var(--marfim);font:500 19px/1.15 var(--display);text-align:center;transition:border-color .2s,background .2s}
-.eleitor:hover{border-color:var(--ouro)}
-.eleitor small{font:400 12.5px/1.2 var(--texto);color:var(--fumaca)}
-.eleitor[aria-pressed="true"]{background:var(--foil);background-size:200% 100%;color:#1c1508;border-color:transparent}
-.eleitor[aria-pressed="true"] small{color:#3b2c0e}
-@media (max-width:340px){.eleitores{grid-template-columns:1fr}}
+.eleitor:hover,.pessoa:hover{border-color:var(--ouro)}
+.eleitor small,.pessoa small{font:400 12.5px/1.2 var(--texto);color:var(--fumaca)}
+.eleitor[aria-pressed="true"],.pessoa[aria-checked="true"]{background:var(--foil);background-size:200% 100%;color:#1c1508;border-color:transparent}
+.eleitor[aria-pressed="true"] small,.pessoa[aria-checked="true"] small{color:#3b2c0e}
+@media (max-width:340px){.eleitores,.pessoas{grid-template-columns:1fr}}
+
+/* Personalidade do Ano: todos os que concorrem, em ordem alfabética; embaixo da lista, quem está escolhido */
+.sheet p.dica{margin:0 0 4px;font-size:17px}
+.pessoas{margin-top:14px}
+.escolhida{margin:18px 0 0;text-align:center;color:var(--fumaca);font-size:15.5px;max-width:none}
+.escolhida strong{font:500 21px/1.25 var(--display);color:var(--champanhe)}
 
 /* Quem não está na lista escreve o nome */
 details.fora{margin:26px 0 0;padding-top:12px;border-top:1px solid var(--linha-fraca)}
@@ -42,7 +48,7 @@ details.sobre p{margin:2px 0 6px;padding-left:12px;border-left:1px solid var(--l
 .envelope .lacre{transform-box:view-box;transform-origin:66px 56px;animation:lacra .7s cubic-bezier(.2,.9,.3,1.25) .3s both}
 @keyframes lacra{from{opacity:0;transform:scale(2.1) rotate(-18deg)}to{opacity:1;transform:none}}
 .fim .acoes + .acoes{margin-top:0}
-@media (prefers-reduced-motion:reduce){.envelope .lacre{animation:none}.eleitor{transition:none}}
+@media (prefers-reduced-motion:reduce){.envelope .lacre{animation:none}.eleitor,.pessoa{transition:none}}
 
 /* Quem já votou neste celular; aviso de que enviar de novo troca o voto */
 .eleitor .ja{font:italic 400 12.5px/1.2 var(--display);color:var(--ouro)}

@@ -2,7 +2,8 @@
    As categorias, as turmas e os finalistas vêm do ../dados.js (o mesmo arquivo das indicações); a configuração
    da votação vem do config.js. Os votos vão cifrados para o mesmo banco e no mesmo formato que o painel e a
    contagem já leem (documentos "oscar26-votacao-vaga-NNNN"). Esta página nunca lê nem escreve os documentos
-   das indicações. */
+   das indicações. A última etapa do voto é a primeira fase da Personalidade do Ano (config.js): um nome entre todos
+   os que concorrem; a escolha vai no mesmo voto, num campo à parte ("personalidade"). */
 (() => {
 "use strict";
 // celular antigo (iPhone com iOS 12 ou 13) não tem replaceChildren: sem isto a tela ficaria vazia
@@ -30,6 +31,7 @@ const chave = s => clean(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toL
 // a pessoa que vota: aqui o acento conta, porque "Vô" e "Vó" são duas pessoas
 const pessoa = s => clean(s).normalize("NFC").toLowerCase();
 const juntar = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1];
+const porNome = (a, b) => a.localeCompare(b, "pt-BR");
 // "Victor (primo)" -> ["Victor", "primo"]
 const partes = n => { const m = /^(.*?)\s*\(([^()]+)\)$/.exec(n); return m ? [m[1], m[2]] : [n, ""]; };
 const lista = itens => el("ul", { class: "losango" }, itens.map(t => el("li", { text: t })));
@@ -123,16 +125,30 @@ async function guardarVoto(x, vagaConhecida) {
 }
 
 /* ---------- quem vota: os nomes das turmas do dados.js e quem mais o config.js incluir ---------- */
-const TURMAS = OSCAR.turmas || {};
-const GRUPOS = Object.keys(TURMAS).map(id => Object.assign({ id }, TURMAS[id]))
-  .concat((CFG.eleitores || []).map((g, i) => Object.assign({ id: "extra" + i, titulo: "Mais gente da família" }, g)))
-  .map(g => ({ id: g.id, titulo: g.titulo || g.id, um: g.um, rotulo: g.rotulo || {}, nomes: [...new Set((g.nomes || []).map(clean).filter(Boolean))] }))
+// "concorre": o nome vem de uma turma do dados.js (quem só vota, pela lista "eleitores" do config.js, não concorre a nada).
+// O config.js pode trocar o título de uma turma só para esta página (turmas: { id: { titulo, um } }).
+const TURMAS = OSCAR.turmas || {}, AJUSTE = CFG.turmas || {};
+const GRUPOS = Object.keys(TURMAS).map(id => Object.assign({}, TURMAS[id], AJUSTE[id], { id, concorre: true }))
+  .concat((CFG.eleitores || []).map((g, i) => Object.assign({ titulo: "Mais gente da família" }, g, { id: "extra" + i, concorre: false })))
+  .map(g => ({ id: g.id, concorre: g.concorre, titulo: g.titulo || g.id, um: g.um, rotulo: g.rotulo || {}, nomes: [...new Set((g.nomes || []).map(clean).filter(Boolean))] }))
   .filter(g => g.nomes.length);
 // um nome que aparece em mais de uma turma ganha o complemento da turma: "Victor (primo)", "Victor (da Maria Eduarda)"
 const vezes = {}; GRUPOS.forEach(g => new Set(g.nomes.map(chave)).forEach(k => vezes[k] = (vezes[k] || 0) + 1));
-GRUPOS.forEach(g => g.rotulos = g.nomes.map(n => vezes[chave(n)] > 1 ? n + " (" + (g.rotulo[n] || g.um || g.titulo.toLowerCase()) + ")" : n)
-  .sort((a, b) => a.localeCompare(b, "pt-BR")));
+GRUPOS.forEach(g => g.rotulos = g.nomes.map(n => vezes[chave(n)] > 1 ? n + " (" + (g.rotulo[n] || g.um || g.titulo.toLowerCase()) + ")" : n).sort(porNome));
 const ROTULOS = GRUPOS.flatMap(g => g.rotulos);
+// na tela "Quem está votando?", grupos com o mesmo título aparecem juntos
+const NA_TELA = [];
+GRUPOS.forEach(g => { const j = NA_TELA.find(x => x.titulo === g.titulo);
+  if (j) j.rotulos = j.rotulos.concat(g.rotulos).sort(porNome); else NA_TELA.push({ titulo: g.titulo, rotulos: g.rotulos.slice() }); });
+
+/* ---------- Personalidade do Ano: a primeira fase é nesta página (config.js) ----------
+   Concorrem todos os nomes das turmas do dados.js, menos os que o config.js põe em "fora" (escritos como aparecem na
+   lista; o acento conta). A ordem na tela é sempre a alfabética: são muitos nomes para a pessoa procurar. */
+const PERS = CFG.personalidade && typeof CFG.personalidade === "object" ? CFG.personalidade : null;
+const TITULO_PERS = clean((PERS || {}).titulo) || "Personalidade do Ano", FINAL_PERS = (PERS || {}).finalistas > 0 ? PERS.finalistas : 4;
+const FORA_PERS = ((PERS || {}).fora || []).map(pessoa);
+const CANDIDATOS = !PERS ? [] : [...new Set(GRUPOS.filter(g => g.concorre).flatMap(g => g.rotulos))].filter(n => !FORA_PERS.includes(pessoa(n))).sort(porNome);
+const TEM_PERS = CANDIDATOS.length > 1;
 
 /* ---------- cédula: categorias e indicados ---------- */
 const LETRAS = "ABCDEFGHIJKL".split("");
@@ -186,11 +202,12 @@ function cronometro(titulo, aoAcabar) {
    ===================================================================== */
 function votacao() {
   const STORE = "oscar26-votacao-v2" + (TESTE ? "-teste" + RODADA : "") + (PREVIA ? "-previa" : "");
-  const ORDEM = ["intro", "quem"].concat(BLOCOS.map((_, i) => "b" + i), ["rev", "fim"]);
+  const ORDEM = ["intro", "quem"].concat(BLOCOS.map((_, i) => "b" + i), TEM_PERS ? ["pers"] : [], ["rev", "fim"]);
+  const NCATS = CATS.length + (TEM_PERS ? 1 : 0);          // a Personalidade do Ano conta como uma categoria
   const TOTAL = ORDEM.length - 2;                         // sem a abertura e o fim
   const pos = nome => ORDEM.indexOf(nome);
   // "vaga": documento em que este voto já foi guardado ("Não sou eu" depois de enviar corrige o mesmo documento)
-  const novo = () => ({ step: 0, nome: "", lista: true, escrito: "", voto: {}, vaga: "", enviadoComo: "", semente: String(Math.floor(Math.random() * 1e9)) });
+  const novo = () => ({ step: 0, nome: "", lista: true, escrito: "", voto: {}, pers: "", vaga: "", enviadoComo: "", semente: String(Math.floor(Math.random() * 1e9)) });
   const ler = (k, padrao) => { try { const o = JSON.parse(localStorage.getItem(k) || "null"); return o && typeof o === "object" ? o : padrao; } catch (e) { return padrao; } };
   let S = Object.assign(novo(), ler(STORE, {}));
   if (!(S.step >= 0 && S.step < ORDEM.length)) S.step = 0;
@@ -220,31 +237,36 @@ function votacao() {
   };
   const go = step => { if (fechada) return; S.step = step; save(); render(); subir(); };
   const votoDe = c => c.indicados.includes(S.voto[c.id]) ? S.voto[c.id] : "";
+  const persDe = () => CANDIDATOS.includes(S.pers) ? S.pers : "";
   const ordemDos = c => CFG.ordem === "alfabetica" ? c.indicados.slice().sort((a, b) => a.localeCompare(b, "pt-BR")) : sorteio(c.indicados, S.semente, c.id);
 
   function render() {
     progresso(S.step, TOTAL);
     const tela = ORDEM[S.step];
     if (tela === "intro") intro(); else if (tela === "quem") quem(); else if (tela[0] === "b") bloco(BLOCOS[+tela.slice(1)]);
-    else if (tela === "rev") revisao(); else fim();
+    else if (tela === "pers") personalidade(); else if (tela === "rev") revisao(); else fim();
     // prévia e versão de teste: aviso no topo de todas as telas
-    const texto = PREVIA ? "Prévia da votação: os nomes são de exemplo e nada é guardado."
+    const texto = PREVIA ? "Prévia da votação: os indicados são de exemplo e nada é guardado."
       : TESTE ? "Versão de teste: pode votar à vontade. Nada daqui entra na contagem de verdade." : "";
     const sec = texto && app.querySelector("section.sheet");
     if (sec) sec.prepend(el("p", { class: "previa", text: texto }));
   }
 
   function intro() {
-    const comecou = !!S.nome || Object.values(S.voto).some(Boolean);
+    const comecou = !!S.nome || Object.values(S.voto).some(Boolean) || !!S.pers;
+    const branco = "Não quer votar em alguma? É só deixar em branco.";
+    const umaVez = "Cada pessoa vota uma vez. Dá para mudar o voto " + (PRAZO ? "até o fim da votação." : "enquanto a votação estiver aberta.");
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: "Chegou a hora de votar" }),
       el("p", { class: "lede", text: "A Academia escolheu os indicados. Agora quem decide é a família." }),
       el("h3", { text: "Como votar" }),
-      lista(["São " + CATS.length + " categorias. Em cada uma, toque em quem você quer que ganhe.",
-        "Não quer votar em alguma? É só deixar em branco.",
-        "Cada pessoa vota uma vez. Dá para mudar o voto " + (PRAZO ? "até o fim da votação." : "enquanto a votação estiver aberta.")]),
+      lista(TEM_PERS
+        ? ["São " + NCATS + " categorias. Em " + CATS.length + ", você escolhe entre os indicados da Academia: toque em quem você quer que ganhe.",
+          "A última é a " + TITULO_PERS + ": nela todo mundo concorre junto. Os " + FINAL_PERS + " mais votados vão para a final, na noite da festa, com voto no papel.",
+          branco, umaVez]
+        : ["São " + CATS.length + " categorias. Em cada uma, toque em quem você quer que ganhe.", branco, umaVez]),
       sigilo("Voto secreto", "Ninguém vai saber em quem você votou, nem os organizadores."),
-      el("p", { class: "nota", text: "A Personalidade do Ano fica para a noite da festa, com voto no papel." }),
+      TEM_PERS ? null : el("p", { class: "nota", text: "A Personalidade do Ano fica para a noite da festa, com voto no papel." }),
       el("div", { class: "acoes so" }, el("button", { class: "btn largo", type: "button", id: "start", onclick: () => go(1), text: comecou ? "Continuar meu voto" : "Começar a votar" }))));
   }
 
@@ -256,7 +278,7 @@ function votacao() {
         onclick: () => { S.nome = n; S.lista = true; S.escrito = ""; inp.value = ""; save(); pintar(); err.textContent = ""; } },
         el("span", { text: nome }), comp ? el("small", { text: comp }) : null,
         VAGAS[pessoa(n)] ? el("small", { class: "ja", text: "já votou neste celular" }) : null); };
-    const caixa = el("div", { class: "turmas" }, GRUPOS.map(g => el("div", { class: "turma" }, el("h3", { text: g.titulo }),
+    const caixa = el("div", { class: "turmas" }, NA_TELA.map(g => el("div", { class: "turma" }, el("h3", { text: g.titulo }),
       el("div", { class: "eleitores", role: "group", "aria-label": g.titulo }, g.rotulos.map(botao)))));
     const inp = el("input", { type: "text", id: "eleitor", autocomplete: "name", autocapitalize: "words", maxlength: "60", placeholder: "Nome e sobrenome",
       oninput: e => { S.escrito = e.target.value; S.lista = false; S.nome = clean(S.escrito); save(); pintar(); err.textContent = ""; } });
@@ -307,11 +329,37 @@ function votacao() {
         el("button", { class: "btn", type: "button", id: "next", onclick: () => go(S.step + 1), text: "Próximo" }))));
   }
 
+  // Personalidade do Ano: um nome só, entre todos os que concorrem (não dá para escrever um nome de fora)
+  function personalidade() {
+    const explica = clean(PERS.explica), dica = clean(PERS.dica), nota = clean(PERS.nota);
+    const dito = el("p", { class: "escolhida", id: "persEscolha", role: "status" });
+    const pintar = () => { const v = persDe();
+      grupo.querySelectorAll(".pessoa").forEach(o => o.setAttribute("aria-checked", String(o.dataset.nome === v)));
+      dito.replaceChildren(...(v ? ["Seu voto: ", el("strong", { text: v })] : ["Você ainda não escolheu ninguém."])); };
+    const grupo = el("div", { class: "pessoas", role: "radiogroup", "aria-label": TITULO_PERS }, CANDIDATOS.map(n => { const [nome, comp] = partes(n);
+      return el("button", { class: "pessoa", type: "button", role: "radio", "aria-checked": "false", "data-nome": n,
+        onclick: () => { S.pers = persDe() === n ? "" : n; save(); pintar(); } }, el("span", { text: nome }), comp ? el("small", { text: comp }) : null); }));
+    app.replaceChildren(el("section", { class: "sheet" },
+      el("h2", { text: TITULO_PERS }),
+      el("p", { class: "indicados-sao", text: "Aqui todo mundo concorre junto." }),
+      dica ? el("p", { class: "dica", text: dica }) : null,
+      explica ? el("details", { class: "sobre" }, el("summary", { text: "Sobre este prêmio" }), el("p", { text: explica })) : null,
+      lista(["Os " + FINAL_PERS + " mais votados vão para a final, na noite da festa, com voto no papel.",
+        "Quem são os " + FINAL_PERS + ", a família só descobre na festa."]),
+      el("p", { text: "Toque em uma pessoa. Tocar de novo desmarca." }),
+      grupo, dito,
+      nota ? el("p", { class: "nota", text: nota }) : null,
+      el("div", { class: "acoes" }, el("button", { class: "link", type: "button", id: "voltar", onclick: () => go(S.step - 1), text: "Voltar" }),
+        el("button", { class: "btn", type: "button", id: "next", onclick: () => go(S.step + 1), text: "Próximo" }))));
+    pintar();
+  }
+
   function revisao() {
     let total = 0; const vazias = [];
-    const rev = el("div", { class: "programa review" }, BLOCOS.map(b => [el("h4", { text: b.titulo }),
-      b.cats.map(c => { const v = votoDe(c); if (v) total++; else vazias.push(c.titulo);
-        return el("div", { class: "linha" }, el("b", { text: c.titulo }), el("i", { "aria-hidden": "true" }), el("span", { class: v ? "" : "vazio", text: v || "em branco" })); })]));
+    const linha = (titulo, v) => { if (v) total++; else vazias.push(titulo);
+      return el("div", { class: "linha" }, el("b", { text: titulo }), el("i", { "aria-hidden": "true" }), el("span", { class: v ? "" : "vazio", text: v || "em branco" })); };
+    const rev = el("div", { class: "programa review" }, BLOCOS.map(b => [el("h4", { text: b.titulo }), b.cats.map(c => linha(c.titulo, votoDe(c)))]),
+      TEM_PERS ? [el("h4", { text: "O grande prêmio da noite" }), linha(TITULO_PERS, persDe())] : null);
     const faltam = vazias.length && total ? el("div", { class: "faltam" },
       el("p", { text: (vazias.length === 1 ? "Ficou em branco: " : "Ficaram em branco: ") + juntar(vazias) + ". Se quiser votar, volte. Se não, é só enviar." })) : null;
     const err = el("div", { class: "err", role: "alert" });
@@ -328,6 +376,7 @@ function votacao() {
       try {
         const corpo = { tipo: "voto", edicao: OSCAR.edicao, v: 2, nome: S.nome, lista: !!S.lista, votos: {}, em: new Date().toISOString() };
         CATS.forEach(c => corpo.votos[c.id] = votoDe(c));
+        if (TEM_PERS) corpo.personalidade = persDe();   // campo à parte: "votos" continua só com as categorias dos blocos
         const quem = pessoa(S.nome), antes = pessoa(S.enviadoComo);
         S.vaga = await guardarVoto(await cifrar(corpo), S.vaga || VAGAS[quem]);
         if (antes && antes !== quem && VAGAS[antes] === S.vaga) delete VAGAS[antes];   // o nome foi corrigido: a vaga agora é de quem votou de fato
@@ -342,7 +391,7 @@ function votacao() {
       el("h2", { text: "Confira seu voto" }),
       el("p", { class: "vota-como", id: "quemVota" }, "Votando como ", el("strong", { text: S.nome }),
         el("button", { class: "link", type: "button", id: "naoSouEu", onclick: () => go(pos("quem")), text: "Não sou eu" })),
-      el("p", { id: "contagem", text: total ? "Você votou em " + total + " de " + CATS.length + " categorias." : "Você ainda não votou em nenhuma categoria." }),
+      el("p", { id: "contagem", text: total ? "Você votou em " + total + " de " + NCATS + " categorias." : "Você ainda não votou em nenhuma categoria." }),
       (S.vaga || VAGAS[pessoa(S.nome)]) && !PREVIA ? el("p", { class: "nota troca", text: "Este celular já enviou um voto de " + S.nome + ". Enviar de novo troca o voto anterior." }) : null,
       faltam, rev, sigilo("Voto secreto", "Ninguém vai saber em quem você votou.", true),
       el("div", { class: "acoes" }, el("button", { class: "link", type: "button", id: "voltar", onclick: () => go(S.step - 1), text: "Voltar" }), send), err));
