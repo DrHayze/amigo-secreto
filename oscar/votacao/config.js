@@ -16,6 +16,9 @@ window.OSCAR_VOTACAO = {
   // 19/dez: o Eduardo pediu para não usar "família do coração" (pode constranger os parentes do lado da irmã da vó).
   // "um" é o complemento que aparece quando um nome dessa turma se repete em outra.
   turmas: { coracao: { titulo: "Mais gente da família", um: "da família" } },
+  // Nome que aparece embaixo de um nome curto, na lista de quem vota e nas cédulas (20/dez, nomes dados pelo Eduardo).
+  // É só o que se vê na tela: o voto continua guardando "Vô" e "Vó", então a contagem e a lista "fora" não mudam.
+  nomeCompleto: { "Vô": "Sebastião", "Vó": "Maria Martins" },
   // Personalidade do Ano (19/dez, decisão do Eduardo): a primeira fase é aqui, na última etapa do voto. Cada pessoa escolhe
   // UM nome entre todos os das turmas do dados.js, menos os de "fora". Os "finalistas" mais votados vão para a final em
   // papel, na noite da festa, e só são revelados lá (o apurar-votos.js diz quem são, depois que a votação fecha).

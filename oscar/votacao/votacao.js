@@ -136,10 +136,11 @@ const GRUPOS = Object.keys(TURMAS).map(id => Object.assign({}, TURMAS[id], AJUST
 const vezes = {}; GRUPOS.forEach(g => new Set(g.nomes.map(chave)).forEach(k => vezes[k] = (vezes[k] || 0) + 1));
 GRUPOS.forEach(g => g.rotulos = g.nomes.map(n => vezes[chave(n)] > 1 ? n + " (" + (g.rotulo[n] || g.um || g.titulo.toLowerCase()) + ")" : n).sort(porNome));
 const ROTULOS = GRUPOS.flatMap(g => g.rotulos);
-// na tela "Quem está votando?", grupos com o mesmo título aparecem juntos
-const NA_TELA = [];
-GRUPOS.forEach(g => { const j = NA_TELA.find(x => x.titulo === g.titulo);
-  if (j) j.rotulos = j.rotulos.concat(g.rotulos).sort(porNome); else NA_TELA.push({ titulo: g.titulo, rotulos: g.rotulos.slice() }); });
+// na tela "Quem está votando?" vai uma lista só, em ordem alfabética, sem separar por turma (pedido do Eduardo, 20/dez)
+const NA_TELA = [...new Set(ROTULOS)].sort(porNome);
+// nome que aparece embaixo de um nome curto, ex. "Vô" -> "Sebastião" (config.js). Só na tela: o voto guarda "Vô".
+const completoDe = n => clean((CFG.nomeCompleto || {})[n]);
+const completo = n => completoDe(n) ? el("small", { class: "completo", text: completoDe(n) }) : null;
 
 /* ---------- Personalidade do Ano: a primeira fase é nesta página (config.js) ----------
    Concorrem todos os nomes das turmas do dados.js, menos os que o config.js põe em "fora" (escritos como aparecem na
@@ -276,10 +277,9 @@ function votacao() {
     const botao = n => { const [nome, comp] = partes(n);
       return el("button", { class: "eleitor", type: "button", "data-nome": n, "aria-pressed": "false",
         onclick: () => { S.nome = n; S.lista = true; S.escrito = ""; inp.value = ""; save(); pintar(); err.textContent = ""; } },
-        el("span", { text: nome }), comp ? el("small", { text: comp }) : null,
+        el("span", { text: nome }), comp ? el("small", { text: comp }) : null, completo(n),
         VAGAS[pessoa(n)] ? el("small", { class: "ja", text: "já votou neste celular" }) : null); };
-    const caixa = el("div", { class: "turmas" }, NA_TELA.map(g => el("div", { class: "turma" }, el("h3", { text: g.titulo }),
-      el("div", { class: "eleitores", role: "group", "aria-label": g.titulo }, g.rotulos.map(botao)))));
+    const caixa = el("div", { class: "eleitores", role: "group", "aria-label": "Nomes da família" }, NA_TELA.map(botao));
     const inp = el("input", { type: "text", id: "eleitor", autocomplete: "name", autocapitalize: "words", maxlength: "60", placeholder: "Nome e sobrenome",
       oninput: e => { S.escrito = e.target.value; S.lista = false; S.nome = clean(S.escrito); save(); pintar(); err.textContent = ""; } });
     inp.value = S.lista ? "" : (S.escrito || "");
@@ -315,7 +315,7 @@ function votacao() {
         return el("button", { class: "opcao", type: "button", role: "radio", "aria-checked": String(votoDe(c) === n), "data-cat": c.id, "data-nome": n,
           onclick: () => { S.voto[c.id] = S.voto[c.id] === n ? "" : n; save();
             grupo.querySelectorAll(".opcao").forEach(o => o.setAttribute("aria-checked", String(S.voto[c.id] === o.dataset.nome))); } },
-          el("span", { class: "quem" }, el("span", { text: nome }), comp ? el("small", { text: comp }) : null, detalhe ? el("small", { class: "detalhe", text: detalhe }) : null));
+          el("span", { class: "quem" }, el("span", { text: nome }), comp ? el("small", { text: comp }) : null, c.par ? null : completo(n), detalhe ? el("small", { class: "detalhe", text: detalhe }) : null));
       }));
       return el("div", { class: "cat", id: "cat_" + c.id }, el("h3", { class: "cat-titulo", text: c.titulo }), el("span", { class: "hint", text: c.dica }),
         explica ? el("details", { class: "sobre" }, el("summary", { text: "Sobre este prêmio" }), el("p", { text: explica })) : null, grupo);
@@ -338,7 +338,7 @@ function votacao() {
       dito.replaceChildren(...(v ? ["Seu voto: ", el("strong", { text: v })] : ["Você ainda não escolheu ninguém."])); };
     const grupo = el("div", { class: "pessoas", role: "radiogroup", "aria-label": TITULO_PERS }, CANDIDATOS.map(n => { const [nome, comp] = partes(n);
       return el("button", { class: "pessoa", type: "button", role: "radio", "aria-checked": "false", "data-nome": n,
-        onclick: () => { S.pers = persDe() === n ? "" : n; save(); pintar(); } }, el("span", { text: nome }), comp ? el("small", { text: comp }) : null); }));
+        onclick: () => { S.pers = persDe() === n ? "" : n; save(); pintar(); } }, el("span", { text: nome }), comp ? el("small", { text: comp }) : null, completo(n)); }));
     app.replaceChildren(el("section", { class: "sheet" },
       el("h2", { text: TITULO_PERS }),
       el("p", { class: "indicados-sao", text: "Aqui todo mundo concorre junto." }),

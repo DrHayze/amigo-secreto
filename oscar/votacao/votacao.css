@@ -1,8 +1,8 @@
 /* Votação da família: só o que a página da votação tem de próprio.
    O visual base (cores, tipos, folha, botões, cédula, cronômetro, selo de sigilo) vem do ../estilo.css. */
 
-/* Quem está votando: os nomes da família, por turma. A Personalidade do Ano usa os mesmos botões de nome (.pessoa). */
-.turma h3{margin:24px 0 10px}
+/* Quem está votando: os nomes da família numa lista só, em ordem alfabética. A Personalidade do Ano usa os mesmos botões (.pessoa). */
+.sheet > .eleitores{margin-top:16px}
 .eleitores,.pessoas{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .eleitor,.pessoa{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   min-height:54px;padding:10px 8px;border:1px solid var(--linha);border-radius:0;background:rgba(201,163,78,.03);
