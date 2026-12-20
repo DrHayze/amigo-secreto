@@ -40,7 +40,7 @@ window.OSCAR = {
     agregados: { titulo: "Agregados", um: "agregado", rotulo: { "Victor": "da Maria Eduarda" }, nomes: ["Louizy", "Luiz Felipe", "Victor", "Vitor Hugo"] },
     avos:      { titulo: "Vô e vó", um: "vô ou vó", menos: "o vô e a vó", nomes: ["Vô", "Vó"] },
     amigos:    { titulo: "Amigos da família", um: "amigo", nomes: ["Cristiane", "Ericke", "Waldir", "Glória", "Joaquim"] },
-    coracao:   { titulo: "Família do coração", um: "família do coração", nomes: ["Elaine", "Giovana (neta do tio Dimas)"] },
+    coracao:   { titulo: "Família do coração", um: "família do coração", nomes: ["Elaine", "Geovana (neta do tio Dimas)"] },
   },
   // "podem" (no bloco ou na categoria) diz de quais turmas saem os nomes que podem ser indicados.
   // Em cada categoria, "indicados" recebe os finalistas quando a votação abrir.
