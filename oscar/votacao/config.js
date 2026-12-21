@@ -29,7 +29,7 @@ window.OSCAR_VOTACAO = {
     titulo: "Personalidade do Ano",
     finalistas: 4,
     fora: ["Vô", "Vó"],
-    nota: "O vô e a vó ficam fora de concurso nesta categoria.",
+    nota: "O vô e a vó ficam fora de concurso nesta categoria. A bebê Maria Vitória não está na lista porque já tem algo especial para ela.",
     dica: "Quem mais marcou o ano da família em 2026.",
     explica: "É o prêmio principal da noite, e nele todo mundo concorre junto. Pense em quem foi a cara de 2026 na família: quem esteve presente, juntou as pessoas, ajudou, alegrou e deixou história para contar.",
   },
