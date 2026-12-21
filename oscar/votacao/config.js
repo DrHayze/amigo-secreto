@@ -30,8 +30,8 @@ window.OSCAR_VOTACAO = {
     finalistas: 4,
     fora: ["Vô", "Vó"],
     nota: "O vô e a vó ficam fora de concurso nesta categoria. A bebê Maria Vitória não está na lista porque já tem algo especial para ela.",
-    dica: "Quem mais marcou o ano da família em 2026.",
-    explica: "É o prêmio principal da noite, e nele todo mundo concorre junto. Pense em quem foi a cara de 2026 na família: quem esteve presente, juntou as pessoas, ajudou, alegrou e deixou história para contar.",
+    dica: "É o prêmio principal da noite. Escolha 1 nome: quem mais marcou o nosso 2026.",
+    explica: "Pense em quem foi a cara de 2026 na família: quem esteve presente, juntou as pessoas, ajudou, alegrou e deixou história para contar.",
   },
   // Detalhe que aparece embaixo do nome de um indicado, ex. o prato na Mão na Massa: { massa: { "Fulana": "pudim" } }.
   detalhes: {"massa":{"Fernanda":"tudo o que ela faz","Marilene":"doces e lasanha","Tia Maria":"bolinho de chuva","Weslene":"pão de queijo"}},
