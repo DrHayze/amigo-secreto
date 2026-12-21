@@ -5,7 +5,7 @@
 window.OSCAR_VOTACAO = {
   // Quando a votação fecha, com fuso de Brasília (ex.: "2026-12-28T22:00:00-03:00"). Com prazo aparece o cronômetro e,
   // quando ele zera, a página para de aceitar votos. null = sem cronômetro (fecha só quando a fase mudar no dados.js).
-  prazo: null,
+  prazo: "2026-12-26T23:59:00-03:00",
   // Ordem dos indicados na tela: "sorteio" = cada celular vê uma ordem sorteada (ninguém leva vantagem por aparecer primeiro);
   // "alfabetica" = ordem alfabética, igual para todos.
   ordem: "sorteio",
@@ -34,7 +34,7 @@ window.OSCAR_VOTACAO = {
     explica: "É o prêmio principal da noite, e nele todo mundo concorre junto. Pense em quem foi a cara de 2026 na família: quem esteve presente, juntou as pessoas, ajudou, alegrou e deixou história para contar.",
   },
   // Detalhe que aparece embaixo do nome de um indicado, ex. o prato na Mão na Massa: { massa: { "Fulana": "pudim" } }.
-  detalhes: {},
+  detalhes: {"massa":{"Fernanda":"tudo o que ela faz","Marilene":"doces e lasanha","Tia Maria":"bolinho de chuva","Weslene":"pão de queijo"}},
   // Explicação de cada prêmio para quem vota, só onde o texto do dados.js traz instruções que eram para a Academia
   // (escrever o prato, escolher entre Participação e Sobrenome). São os mesmos textos, sem essas instruções.
   explica: {

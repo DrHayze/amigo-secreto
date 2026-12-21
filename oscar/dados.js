@@ -3,7 +3,7 @@ window.OSCAR = {
   edicao: 2026,
   // "indicacoes" agora. Depois: "encerrado" (indicações fechadas), "votacao" e, no fim, "fim" (votação fechada). Mesmo link.
   // Prévia da votação a qualquer momento: ?previa=votacao (nomes de exemplo, nada é guardado).
-  fase: "encerrado",
+  fase: "votacao",
   academicos: ["Gabriel", "Fernanda", "William", "Geovana", "Weslene", "Cristiane"],
   // Link pessoal de cada acadêmico (?a=código). Aqui fica só o resumo (hash) do código; os códigos ficam com o Eduardo.
   links: {

@@ -529,7 +529,8 @@ function faseVotacao(FIXO) {
 /* ---------- qual fase mostrar ---------- */
 nomeDoLink().catch(() => "").then(fixo => {
   if (FASE === "indicacoes") faseIndicacoes(fixo);
-  else if (FASE === "votacao") faseVotacao(fixo);
+  // a votação tem página própria (votacao/): este link só leva até lá
+  else if (FASE === "votacao") location.replace("votacao/" + (PREVIA ? "?previa=1" : TESTE ? "?teste=1" : ""));
 else if (FASE === "encerrado") avisoFechado("As indicações estão encerradas", "Obrigado, Academia. A votação abre em breve, neste mesmo link.");
   else avisoFechado("A votação está encerrada", "Obrigado por votar. Os vencedores serão revelados na grande noite.");
 });
