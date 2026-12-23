@@ -1,7 +1,7 @@
 /* Painel do organizador do Oscar da Família 2026.
    Abre com o código do link secreto (#código). O código destrava a chave do painel (painel-chave.js),
    que lê os envios no formato o2. Envios antigos (o1) só a contagem do Claude abre.
-   Sigilo: mostra quem já enviou/votou, nunca quem indicou quem nem o voto de cada um; placar e totais só depois que a fase fecha. */
+   Sigilo: mostra quem já enviou/votou, nunca quem indicou quem nem o voto de cada um; placar só depois que a fase fecha; votação aberta: prévia em lotes de 5 votos (pedido do Eduardo, 22/dez). */
 (() => {
 "use strict";
 // celulares antigos (iOS < 14, Chrome < 86) não têm replaceChildren: sem isto a página fica em branco
@@ -156,6 +156,7 @@ function painel() {
 // daria para deduzir o voto de cada um pela ordem dos envios. Os testes (?teste=1) aparecem na hora.
 const indicacoesAbertas = () => OSCAR.fase === "indicacoes" && !(OSCAR.prazo && Date.now() >= Date.parse(OSCAR.prazo));
 const votacaoAberta = () => OSCAR.fase === "votacao";
+const LOTE = 5;
 const travado = (titulo, texto) => el("div", { class: "trava" }, el("strong", { text: titulo }), el("p", { text: texto }));
 
 async function telaIndicacoes(box) {
@@ -215,24 +216,39 @@ async function telaVotacao(box) {
     el("h2", { text: validos.length + (validos.length === 1 ? " pessoa votou" : " pessoas votaram") }),
     el("p", { class: "nota", style: "text-align:left", text: "Votaram: " + juntar(validos.map(v => clean(v.nome)).sort((a, b) => a.localeCompare(b, "pt-BR"))) + ". Se a mesma pessoa votou duas vezes, vale o último voto. O voto de cada um é secreto: aqui aparecem só os totais." }),
   ];
+  // Prévia com a votação aberta (pedido do Eduardo, 22/dez): anda em lotes de 5 votos, contados na ordem em que
+  // chegaram. Assim uma mudança na prévia nunca aponta o voto de uma pessoa só. Quem troca o voto vai para o fim da fila.
+  let base = validos;
   if (!S.teste && votacaoAberta()) {
-    partes.push(travado("Os totais aparecem quando a votação fechar",
-      "Até lá você vê só quem já votou. Se os totais fossem aparecendo, daria para descobrir o voto de cada pessoa pela ordem em que votaram. Quando quiser fechar, é só pedir."));
-    return box.replaceChildren(...partes);
+    const emOrdem = validos.slice().sort((a, b) => a.t - b.t), k = Math.floor(emOrdem.length / LOTE) * LOTE;
+    if (!k) {
+      partes.push(travado("A primeira prévia aparece com " + LOTE + " votos",
+        "A prévia anda de " + LOTE + " em " + LOTE + " votos: se mudasse a cada voto, daria para descobrir o voto de cada pessoa pela ordem em que votaram."));
+      return box.replaceChildren(...partes);
+    }
+    base = emOrdem.slice(0, k);
+    partes.push(travado("Prévia com os " + k + " primeiros votos",
+      "Conta os votos que chegaram até " + hora(base[k - 1].t) + ". A próxima prévia vem quando chegarem " + (k + LOTE) + " votos. Ela anda de " + LOTE + " em " + LOTE + " para ninguém descobrir o voto de uma pessoa pela ordem em que votaram. Quem trocou o voto depois conta na posição do voto novo."));
   }
+  const categoria = (titulo, r) => {
+    const tot = r.reduce((a, x) => a + x.n, 0), empate = r[1] && r[0].n === r[1].n;
+    return el("div", { class: "cat-p" },
+      el("h4", {}, titulo, empate ? el("span", { class: "empate", text: "empate" }) : null),
+      el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" },
+        el("span", { class: "nome", text: x.nome }), el("span", { class: "n", text: x.n + (x.n === 1 ? " voto" : " votos") }),
+        el("span", { class: "barrinha" }, el("i", { style: "width:" + Math.round(100 * x.n / tot) + "%" }))))
+        : el("p", { class: "vazio", text: "Sem votos ainda." })));
+  };
   OSCAR.blocos.forEach(b => {
     partes.push(el("h3", { text: b.titulo, style: "margin-top:26px" }));
-    b.cats.forEach(c => {
-      const r = apurar(validos.map(v => ({ quem: v.nome, nome: (v.votos || {})[c.id] })));
-      const tot = r.reduce((a, x) => a + x.n, 0), empate = r[1] && r[0].n === r[1].n;
-      partes.push(el("div", { class: "cat-p" },
-        el("h4", {}, c.titulo, empate ? el("span", { class: "empate", text: "empate" }) : null),
-        el("div", { class: "placar" }, r.length ? r.map(x => el("div", { class: "linha" },
-          el("span", { class: "nome", text: x.nome }), el("span", { class: "n", text: x.n + (x.n === 1 ? " voto" : " votos") }),
-          el("span", { class: "barrinha" }, el("i", { style: "width:" + Math.round(100 * x.n / tot) + "%" }))))
-          : el("p", { class: "vazio", text: "Sem votos ainda." }))));
-    });
+    b.cats.forEach(c => partes.push(categoria(c.titulo, apurar(base.map(v => ({ quem: v.nome, nome: (v.votos || {})[c.id] }))))));
   });
+  // Personalidade do Ano (primeira fase): os 4 mais votados vão para a final no papel. Só aqui, para o Eduardo.
+  if (base.some(v => "personalidade" in v)) {
+    partes.push(el("h3", { text: "Personalidade do Ano", style: "margin-top:26px" }),
+      el("p", { class: "nota", style: "text-align:left;margin-top:0", text: "Os 4 mais votados vão para a final no papel. Para a família, quem são os 4 é surpresa até a festa." }),
+      categoria("Personalidade do Ano", apurar(base.map(v => ({ quem: v.nome, nome: v.personalidade })))));
+  }
   box.replaceChildren(...partes);
 }
 
